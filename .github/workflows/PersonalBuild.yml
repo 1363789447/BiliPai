@@ -1,0 +1,184 @@
+name: Personal Build
+
+# Independent build/release pipeline for this personal fork.
+# It intentionally does not depend on upstream secrets or upstream workflows.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: personal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NATIVE_TARGET: "arm64-v8a"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Build metadata
+        id: meta
+        shell: bash
+        run: |
+          echo "build_type=release" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "is_tag=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_tag=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "apk_dir=${GITHUB_WORKSPACE}/app/build/outputs/bilipai/release" >> "$GITHUB_OUTPUT"
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x gradlew
+
+      - name: Configure optional Firebase config
+        env:
+          FCM: ${{ secrets.FCM }}
+        shell: bash
+        run: |
+          if [ -n "$FCM" ]; then
+            printf '%s' "$FCM" | base64 -d > app/google-services.json
+            echo "FCM config installed."
+          else
+            echo "FCM secret is not configured; building without Google Services (Firebase disabled)."
+          fi
+
+      - name: Configure personal release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo 'Personal release signing secrets are missing.' >&2
+            echo 'Configure RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD in this repository first.' >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/personal-release.keystore"
+          echo "BILI_RELEASE_STORE_FILE=$RUNNER_TEMP/personal-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BILI_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          BILI_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          BILI_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          BILI_BUILD_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        shell: bash
+        run: |
+          ./gradlew --max-workers=4 \
+            "-Pbili.build.commitSha=${GITHUB_SHA}" \
+            "-Pbili.build.gitRef=${GITHUB_REF}" \
+            "-Pbili.build.workflowRunId=${GITHUB_RUN_ID}" \
+            "-Pbili.build.workflowRunUrl=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "-Pbili.build.releaseTag=${BILI_BUILD_RELEASE_TAG}" \
+            assembleRelease
+
+      - name: Collect APK and checksums
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="${{ steps.meta.outputs.apk_dir }}"
+          APK_FILES=$(find "$APK_DIR" -maxdepth 1 -name 'BiliPai-*.apk' -type f)
+          if [ -z "$APK_FILES" ]; then
+            echo "No APK found under $APK_DIR" >&2
+            exit 1
+          fi
+
+          DIST_DIR="$GITHUB_WORKSPACE/build/personal-release"
+          mkdir -p "$DIST_DIR"
+          while IFS= read -r apk; do
+            cp "$apk" "$DIST_DIR/"
+          done <<< "$APK_FILES"
+          cd "$DIST_DIR"
+          sha256sum *.apk > checksums.txt
+
+          VERSION_NAME=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' "$GITHUB_WORKSPACE/app/build.gradle.kts" | head -n 1)
+          VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' "$GITHUB_WORKSPACE/app/build.gradle.kts" | head -n 1)
+          export DIST_DIR VERSION_NAME VERSION_CODE
+          python3 - <<'PY'
+          import hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          dist_dir = Path(os.environ["DIST_DIR"])
+          apk_files = sorted(dist_dir.glob("*.apk"))
+          payload = {
+              "schemaVersion": 1,
+              "appId": "io.github.u1363789447.bilipai",
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "gitCommitSha": os.environ["GITHUB_SHA"],
+              "gitRef": os.environ["GITHUB_REF"],
+              "workflowRunId": os.environ["GITHUB_RUN_ID"],
+              "workflowRunUrl": f'{os.environ["GITHUB_SERVER_URL"]}/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
+              "releaseTag": os.environ["GITHUB_REF_NAME"] if os.environ["GITHUB_REF"].startswith("refs/tags/v") else "",
+              "generatedAt": datetime.now(timezone.utc).isoformat(),
+              "artifacts": [
+                  {
+                      "name": apk.name,
+                      "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+                      "sizeBytes": apk.stat().st_size,
+                  }
+                  for apk in apk_files
+              ],
+          }
+          (dist_dir / "build-metadata.json").write_text(
+              json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+          echo "dist_dir=$DIST_DIR" >> "$GITHUB_OUTPUT"
+          ls -lh "$DIST_DIR"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BiliPai-personal-${{ github.run_number }}
+          path: ${{ steps.collect.outputs.dist_dir }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release for v* tags
+        if: steps.meta.outputs.is_tag == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          DIST_DIR: ${{ steps.collect.outputs.dist_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DIST_DIR"/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$DIST_DIR"/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" \
+              --generate-notes \
+              --latest
+          fi

@@ -1,3 +1,21 @@
+## v0.14.5-personal.1（687） (2026-12-19)
+
+版本码：687
+
+首个个人维护版，基于上游 v0.14.5（686）。本版本只做项目脱钩与更名，不改变核心功能：
+
+[更改] 应用显示名改为「BiliPai 个人版」，applicationId 改为 `io.github.u1363789447.bilipai`（TV 为 `io.github.u1363789447.bilipai.tv`），可与原版并存安装。
+
+[更改] 应用内更新检查、发布下载页、用户协议与镜像白名单只指向本仓库 `1363789447/BiliPai` 的 GitHub Releases。
+
+[移除] 不再内置上游作者控制的插件市场（`jay3-yy.github.io/BiliPai-Plugins`）及官方公钥指纹；仅保留随包内置示例与用户自行添加的 `registry.json` 订阅源。
+
+[移除] 设置页、首次使用须知与搜索入口中的 Telegram 频道/群组。
+
+[更改] 示例皮肤目录的 raw 资源地址、SponsorBlock 的 Origin 标识改为本仓库。
+
+[构建] 新增 `Personal Build` 工作流，使用自己的签名密钥构建并在 `v*` 标签上发布 Release；`FCM` 配置可选。
+
 ## v0.14.5（686） (2026-12-19)
 
 版本码：686

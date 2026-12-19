@@ -8,7 +8,7 @@
 
 [简体中文](README.md) · [English](README_EN.md)
 
-<img src="https://img.shields.io/badge/Source-0.14.5%20%28686%29-007AFF?style=flat-square" alt="Source 0.14.5 (686)" />
+<img src="https://img.shields.io/badge/Source-0.14.5--personal.1%20%28687%29-007AFF?style=flat-square" alt="Source 0.14.5-personal.1 (687)" />
 <img src="https://img.shields.io/badge/Android-8.0%2B-34C759?style=flat-square" alt="Android 8.0+" />
 <img src="https://img.shields.io/badge/License-GPLv3-FF3B30?style=flat-square" alt="GPLv3" />
 
@@ -80,7 +80,7 @@ Built-in plugins include sponsor skipping, ad filtering, Anime4K, danmaku, eye c
 
 ## Recent changes
 
-The first personal build is based on upstream 0.14.5 (686) and only decouples and renames the app; core functionality is unchanged. See [FORK_NOTES.md](FORK_NOTES.md) for details. Upstream release notes through 0.14.5 remain in [CHANGELOG.md](CHANGELOG.md).
+The first personal build, `0.14.5-personal.1` (687), is based on upstream 0.14.5 (686) and only decouples/renames the app and adds its own build pipeline; core functionality is unchanged. See [FORK_NOTES.md](FORK_NOTES.md) for details. Upstream release notes through 0.14.5 remain in [CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 
@@ -134,6 +134,6 @@ This is an unofficial client and is not affiliated with BiliBili. Content belong
 
 <div align="center">
 
-<sub>Source version 0.14.5 (686) · BiliPai Personal · Based on [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · Maintained by [1363789447](https://github.com/1363789447)</sub>
+<sub>Source version 0.14.5-personal.1 (687) · BiliPai Personal · Based on [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · Maintained by [1363789447](https://github.com/1363789447)</sub>
 
 </div>
