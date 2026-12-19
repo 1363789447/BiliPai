@@ -2306,7 +2306,6 @@ fun PluginsContent(
                     )
                     currentUrls.forEach { url ->
                         val hasPin = com.android.purebilibili.core.plugin.bpx.BpxRegistryManager.hasPinnedKey(context, url)
-                        val canRemove = url != com.android.purebilibili.core.plugin.bpx.OFFICIAL_STARTER_REGISTRY_URL
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -2319,7 +2318,6 @@ fun PluginsContent(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (hasPin || canRemove) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End,
@@ -2351,7 +2349,6 @@ fun PluginsContent(
                                             )
                                         }
                                     }
-                                    if (canRemove) {
                                         AppTextButton(
                                             onClick = {
                                                 com.android.purebilibili.core.plugin.bpx.BpxRegistryManager
@@ -2366,9 +2363,7 @@ fun PluginsContent(
                                                 softWrap = false,
                                             )
                                         }
-                                    }
                                 }
-                            }
                         }
                     }
                     AppTextField(

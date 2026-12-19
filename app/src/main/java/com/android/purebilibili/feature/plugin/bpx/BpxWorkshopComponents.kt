@@ -471,17 +471,9 @@ private fun BpxSingleRegistryCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 BpxCompactBadge(
-                    text = if (loaded.isOfficial) "官方源" else "社区源",
-                    containerColor = if (loaded.isOfficial) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
-                    contentColor = if (loaded.isOfficial) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    },
+                    text = "订阅源",
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
 

@@ -11,7 +11,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 0 } }
 
     defaultConfig {
-        applicationId = "com.android.purebilibili"
+        applicationId = "io.github.u1363789447.bilipai"
         minSdk = 30
         targetSdk = 37
         versionCode = 1

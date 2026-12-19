@@ -64,7 +64,7 @@ internal fun buildSponsorBlockHttpClient(baseClient: OkHttpClient): OkHttpClient
 
 internal fun buildSponsorBlockClientRequest(request: Request, versionName: String): Request =
     request.newBuilder()
-        .header("Origin", "https://github.com/jay3-yy/BiliPai")
+        .header("Origin", "https://github.com/1363789447/BiliPai")
         .header("x-ext-version", versionName)
         .header("User-Agent", "BiliPai/$versionName")
         .build()

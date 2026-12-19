@@ -447,7 +447,7 @@
     <string name="w16a_dest_changelog">Changelog</string>
     <string name="w16a_dest_changelog_sub">View changes in the current and recent releases</string>
     <string name="w16a_dest_onboarding">Replay Onboarding</string>
-    <string name="w16a_dest_onboarding_sub">Open-source terms and official channels</string>
+    <string name="w16a_dest_onboarding_sub">Open-source terms and project channels</string>
     <string name="w16a_dest_tips_sub">Discover hidden shortcuts and advanced features</string>
     <string name="w16a_dest_kbd_sub">Quickly open search and switch tabs with a hardware keyboard</string>
     <string name="w16a_dest_open_links">Open Links by Default</string>
@@ -456,7 +456,7 @@
     <string name="w16a_dest_donate_sub">Support ongoing development and maintenance</string>
     <string name="w16a_dest_telegram">Telegram Channel / Group</string>
     <string name="w16a_dest_disclaimer">Release Channels</string>
-    <string name="w16a_dest_disclaimer_sub">GitHub · Telegram channels &amp; groups</string>
+    <string name="w16a_dest_disclaimer_sub">GitHub repository</string>
     <string name="w16a_dest_nearby_sub">Encrypted LAN pairing and two-way playback handoff between phone and tablet</string>
     <string name="w16a_dest_appearance_sub">Choose UI style, colors, fonts, display scale, and splash screen</string>
     <string name="w16a_dest_playback">Player &amp; Quality</string>
@@ -972,7 +972,7 @@
     <string name="w16a_hl_primary_text_fmt">%1$s · Primary text</string>
     <string name="w16a_hl_sub_text">Secondary text</string>
     <string name="w16a_disclaimer_title">Disclaimer</string>
-    <string name="w16a_disclaimer_body">This app is for learning and study purposes only.\n\nOfficial channels: GitHub, Telegram channel &amp; community group.\nNo other official distribution channels exist.\n\nDo not install APK packages from unverified sources to protect your account and device security.</string>
+    <string name="w16a_disclaimer_body">This app is for learning and study purposes only.\n\nProject channel: GitHub repository (https://github.com/1363789447/BiliPai).\nThis project has no other distribution channels.\n\nDo not install APK packages from unverified sources to protect your account and device security.</string>
     <string name="w16a_shr_export_file">Export to File</string>
     <string name="w16a_shr_share_file">Share Exported File</string>
     <string name="w16a_shr_save_profile">Save Current Profile</string>

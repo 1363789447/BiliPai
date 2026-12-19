@@ -5,7 +5,7 @@
     <string name="external_link_unavailable">Couldn’t open this link</string>
     <string name="history_activity_stats">Reading and Viewing Stats</string>
     <string name="mini_player_notification_channel">Mini player</string>
-    <string name="app_name">BiliPai</string>
+    <string name="app_name">BiliPai Personal</string>
     <string name="navigation_dock_placement_title">Navigation bar position</string>
     <string name="navigation_dock_placement_summary">Place the navigation bar at the bottom, left, or right on phones and tablets</string>
     <string name="navigation_dock_placement_overrides_sidebar">The floating navigation bar takes priority when the left or right position is active</string>
@@ -191,13 +191,13 @@
     <string name="onboarding_acknowledge">I Understand</string>
     <string name="onboarding_notice_title">Usage Notice</string>
     <string name="onboarding_notice_intro">Please read and check each item below before entering the app.</string>
-    <string name="onboarding_notice_review_intro">Review BiliPai\'s open-source usage guidelines and official channels anytime.</string>
+    <string name="onboarding_notice_review_intro">Review BiliPai Personal\'s open-source usage guidelines and project channels anytime.</string>
     <string name="onboarding_section_guidelines">Usage Guidelines</string>
     <string name="onboarding_section_agreement">Agreement &amp; Privacy</string>
     <string name="onboarding_view_user_agreement">User Agreement &amp; Privacy Policy</string>
     <string name="onboarding_view_user_agreement_summary">View full terms</string>
-    <string name="onboarding_official_channels">Official Channels</string>
-    <string name="onboarding_channels_description">Use these official channels for updates and discussion.</string>
+    <string name="onboarding_official_channels">Project Channels</string>
+    <string name="onboarding_channels_description">Use these project channels for updates and feedback.</string>
     <string name="onboarding_telegram_channel">Telegram Channel</string>
     <string name="onboarding_telegram_group">Telegram Group</string>
     <string name="onboarding_open_source">Source Code</string>
@@ -243,7 +243,7 @@
     <string name="user_agreement_agree_continue">Agree and Continue</string>
     <string name="user_agreement_decline_exit">Disagree and Exit</string>
     <string name="user_agreement_section_open_source">1. About the App and Its Open-Source License</string>
-    <string name="user_agreement_open_source_1">BiliPai is an open-source third-party client for Bilibili, released under the GNU GPL v3. Its source code is publicly available in the project repository at https://github.com/jay3-yy/BiliPai. This app is not affiliated with, partnered with, or authorized by Shanghai Hode Information Technology Co., Ltd. (Bilibili). Bilibili and related names and marks remain the property of their respective owners. This app is provided “as is” under the terms of GPL v3. Subject to GPL v3, you may use, modify, and redistribute it. Except as expressly stated in GPL v3, this app comes with no express or implied warranties. By continuing to use the app, you accept both this agreement and the GPL v3 license.</string>
+    <string name="user_agreement_open_source_1">BiliPai Personal is an open-source third-party client for Bilibili, released under the GNU GPL v3 and based on jay3-yy/BiliPai. Its source code is publicly available in the project repository at https://github.com/1363789447/BiliPai. This app is not affiliated with, partnered with, or authorized by Shanghai Hode Information Technology Co., Ltd. (Bilibili). Bilibili and related names and marks remain the property of their respective owners. This app is provided “as is” under the terms of GPL v3. Subject to GPL v3, you may use, modify, and redistribute it. Except as expressly stated in GPL v3, this app comes with no express or implied warranties. By continuing to use the app, you accept both this agreement and the GPL v3 license.</string>
     <string name="user_agreement_open_source_2">This app is completely free. It must not be sold, offered as a paid download, bundled for a fee, or distributed for profit through any channel. Anyone may obtain the complete source code from the project repository at no charge under GPL v3. If you paid to obtain this app, you may have been resold it improperly. Do not trust such commercial claims; you can report the seller through the project repository.</string>
     <string name="user_agreement_section_privacy">2. Privacy and Data Handling</string>
     <string name="user_agreement_privacy_1">1. The app does not operate developer-owned servers and does not collect or upload your identity information, browsing history, or login credentials.</string>
@@ -1654,8 +1654,8 @@
     <string name="settings_about_custom_bg_summary">Adjust About page gradients and glow</string>
     <string name="settings_about_custom_card_shape_title">Custom card shape</string>
     <string name="settings_about_custom_card_shape_summary">Adjust corner style of About page cards</string>
-    <string name="settings_official_channels_header">Official channels: GitHub · Channel · Group</string>
-    <string name="settings_official_channels_warning">Only download packages from official channels for safety.</string>
+    <string name="settings_official_channels_header">Project channels: GitHub</string>
+    <string name="settings_official_channels_warning">Only download packages from this project\'s repository for safety.</string>
     <string name="settings_channel_label">Channel</string>
     <string name="settings_group_label">Group</string>
     <string name="settings_full_disclaimer">Full notice</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="release686_hl_bpx_market_t">独立插件市场与 ECDSA 验签</string>
-    <string name="release686_hl_bpx_market_d">外部扩展迁移至独立进程 QuickJS 沙盒，默认接入官方插件市场 BiliPai-Plugins 并硬编码钉扎 ECDSA 公钥；插件中心内外分栏优化，支持 Markdown 链接点击与按来源隔离吊销。</string>
+    <string name="release686_hl_bpx_market_t">独立插件沙盒与 ECDSA 验签</string>
+    <string name="release686_hl_bpx_market_d">外部扩展迁移至独立进程 QuickJS 沙盒，个人维护版不再内置在线插件市场；内置示例扩展与自行添加的签名订阅源可继续使用。插件中心内外分栏优化，支持 Markdown 链接点击与按来源隔离吊销。</string>
     <string name="release686_hl_comment_composer_t">评论扩展键盘与本地表情包</string>
     <string name="release686_hl_comment_composer_d">新增 comment.composer 插槽与「发布」旁独立扩展键盘按钮，支持长按变体、常用语绑定、视频上下文变量、预览确认式草稿排版及本地 .zip 离线表情包导入，并内置两个示例扩展。</string>
     <string name="release686_hl_annual_report_t">2026 年度报告与邀请弹窗优化</string>

@@ -13,7 +13,7 @@ public final class CiIssueRegistry extends IssueRegistry {
     private static final List<Issue> ISSUES = issues();
     private static final Vendor VENDOR = new Vendor(
             "BiliPai", "com.android.purebilibili.lint",
-            "https://github.com/jay3-yy/BiliPai/issues");
+            "https://github.com/1363789447/BiliPai/issues");
 
     private static List<Issue> issues() {
         List<Issue> issues = new ArrayList<>(StyleDetector.ISSUES);

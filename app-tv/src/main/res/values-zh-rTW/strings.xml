@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BiliPai TV</string>
+    <string name="app_name">BiliPai TV 個人版</string>
     <string name="tv_hint_long_press_grid_columns">長按 OK 鍵可調整網格欄數</string>
     <string name="tv_error_comments_load">評論載入失敗</string>
     <string name="tv_error_replies_load">回覆載入失敗</string>

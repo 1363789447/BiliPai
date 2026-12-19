@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BiliPai TV</string>
+    <string name="app_name">BiliPai TV Personal</string>
     <string name="tv_hint_long_press_grid_columns">Long press OK to adjust grid columns</string>
     <string name="tv_error_comments_load">Failed to load comments</string>
     <string name="tv_error_replies_load">Failed to load replies</string>

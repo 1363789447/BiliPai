@@ -168,7 +168,7 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     )
     SettingsSearchTarget.TELEGRAM -> SettingsDestinationCopy(
         title = localizedString(R.string.w16a_dest_telegram, "Telegram 频道 / 交流群"),
-        summary = "@bilipai666 · @bilipai888",
+        summary = "github.com/1363789447/BiliPai",
     )
     SettingsSearchTarget.TWITTER -> SettingsDestinationCopy(
         title = "Twitter / X",
@@ -176,7 +176,7 @@ internal fun settingsDestinationCopy(target: SettingsSearchTarget): SettingsDest
     )
     SettingsSearchTarget.DISCLAIMER -> SettingsDestinationCopy(
         title = localizedString(R.string.w16a_dest_disclaimer, "发布渠道声明"),
-        summary = localizedString(R.string.w16a_dest_disclaimer_sub, "GitHub · Telegram 频道与群组"),
+        summary = localizedString(R.string.w16a_dest_disclaimer_sub, "GitHub 仓库"),
     )
     SettingsSearchTarget.NEARBY_HANDOFF -> SettingsDestinationCopy(
         title = com.android.purebilibili.feature.nearby.NEARBY_TITLE,

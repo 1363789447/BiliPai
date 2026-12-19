@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,8 +48,6 @@ import com.android.purebilibili.core.ui.motion.AppMotionTokens
 import com.android.purebilibili.core.ui.resolveBottomSafeAreaPadding
 import com.android.purebilibili.feature.agreement.UserAgreementReviewDialog
 import com.android.purebilibili.feature.settings.OFFICIAL_GITHUB_URL
-import com.android.purebilibili.feature.settings.OFFICIAL_TELEGRAM_CHANNEL_URL
-import com.android.purebilibili.feature.settings.OFFICIAL_TELEGRAM_GROUP_URL
 import com.android.purebilibili.feature.settings.ui.SettingsPageScaffold
 
 /**
@@ -65,8 +62,6 @@ fun OnboardingScreen(
     val clauses = remember { userAgreementClauseList() }
     val channels = remember {
         userAgreementChannelLinks(
-            telegramChannelUrl = OFFICIAL_TELEGRAM_CHANNEL_URL,
-            telegramGroupUrl = OFFICIAL_TELEGRAM_GROUP_URL,
             githubUrl = OFFICIAL_GITHUB_URL,
         )
     }
@@ -130,16 +125,9 @@ fun OnboardingScreen(
             item(key = "channels_group") {
                 AppPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp)) {
                     channels.forEachIndexed { index, channel ->
-                        val channelLabel = stringResource(
-                            when (index) {
-                                0 -> R.string.onboarding_telegram_channel
-                                1 -> R.string.onboarding_telegram_group
-                                else -> R.string.onboarding_open_source
-                            }
-                        )
                         AppPreference(
                             icon = channel.icon(),
-                            title = channelLabel,
+                            title = channel.label,
                             onClick = { uriHandler.openUri(channel.url) },
                             showChevron = true,
                         )
@@ -249,8 +237,6 @@ private fun UserAgreementClause.icon(): ImageVector = when (this) {
 }
 
 private fun UserAgreementChannelLink.icon(): ImageVector = when (url) {
-    OFFICIAL_TELEGRAM_CHANNEL_URL -> Icons.Outlined.Campaign
-    OFFICIAL_TELEGRAM_GROUP_URL -> Icons.Outlined.Groups
     OFFICIAL_GITHUB_URL -> Icons.Outlined.Code
     else -> Icons.Outlined.Public
 }

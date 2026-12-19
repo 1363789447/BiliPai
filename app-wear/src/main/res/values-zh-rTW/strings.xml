@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BiliPai</string>
+    <string name="app_name">BiliPai 個人版</string>
     <string name="wear_waiting_phone">等待連線手機 BiliPai</string>
     <string name="wear_phone_locked">手機已開啟隱私鎖</string>
     <string name="wear_nothing_playing">暫無播放內容</string>

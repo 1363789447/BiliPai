@@ -1739,10 +1739,10 @@ private fun release0145Highlights(versionCode: Int): List<UpdateHighlight> = lis
     UpdateHighlight(
         id = "bpx_marketplace_$versionCode",
         introducedVersionCode = versionCode,
-        title = localizedString(R.string.release686_hl_bpx_market_t, "独立插件市场与 ECDSA 验签"),
+        title = localizedString(R.string.release686_hl_bpx_market_t, "独立插件沙盒与 ECDSA 验签"),
         description = localizedString(
             R.string.release686_hl_bpx_market_d,
-            "外部扩展迁移至独立进程 QuickJS 沙盒，默认接入官方插件市场 BiliPai-Plugins 并硬编码钉扎 ECDSA 公钥；插件中心内外分栏优化，支持 Markdown 链接点击与按来源隔离吊销。",
+            "外部扩展迁移至独立进程 QuickJS 沙盒，个人维护版不再内置在线插件市场；内置示例扩展与自行添加的签名订阅源可继续使用。插件中心内外分栏优化，支持 Markdown 链接点击与按来源隔离吊销。",
         ),
         action = UpdateHighlightAction.OPEN_PLUGINS_SETTINGS,
         badge = localizedString(R.string.settings_category_plugins_title, "插件中心"),

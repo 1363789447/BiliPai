@@ -146,8 +146,6 @@ internal data class SettingsRootCategoryActions(
     val onAutoCacheClearIntervalChange: (SettingsManager.AutoCacheClearInterval) -> Unit,
     val onAutoCacheClearThresholdChange: (Int) -> Unit,
     val onGithubClick: () -> Unit,
-    val onTelegramClick: () -> Unit,
-    val onTelegramGroupClick: () -> Unit = {},
     val onTwitterClick: () -> Unit,
     val onDonateClick: () -> Unit,
     val onDisclaimerClick: () -> Unit,
@@ -953,8 +951,6 @@ private fun SettingsAboutCategoryContent(
             onMiuixHeroHeightChanged = onHeroHeightChanged,
             afterOverview = {
                 AboutCommunitySection(
-                    onTelegramClick = actions.onTelegramClick,
-                    onTelegramGroupClick = actions.onTelegramGroupClick,
                     onDisclaimerClick = actions.onDisclaimerClick,
                 )
             },
@@ -1072,8 +1068,6 @@ fun SupportToolsSection(
 @Composable
 fun ReleaseChannelPinnedCard(
     onGithubClick: () -> Unit,
-    onTelegramClick: () -> Unit,
-    onTelegramGroupClick: () -> Unit = {},
     onDisclaimerClick: () -> Unit
 ) {
     val disclaimerTint = rememberAdaptivePreferenceIconTint(AppContentColors.accent())
@@ -1122,36 +1116,6 @@ fun ReleaseChannelPinnedCard(
                 ) {
                     AppText(
                         text = "GitHub",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-                AppOutlinedButton(
-                    onClick = onTelegramClick,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
-                ) {
-                    AppText(
-                        text = stringResource(R.string.settings_channel_label),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AppOutlinedButton(
-                    onClick = onTelegramGroupClick,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
-                ) {
-                    AppText(
-                        text = stringResource(R.string.settings_group_label),
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Clip

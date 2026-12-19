@@ -36,7 +36,7 @@ class SponsorBlockClientPolicyTest {
 
         val request = buildSponsorBlockClientRequest(original, "1.2.3-debug")
 
-        assertEquals("https://github.com/jay3-yy/BiliPai", request.header("Origin"))
+        assertEquals("https://github.com/1363789447/BiliPai", request.header("Origin"))
         assertEquals("1.2.3-debug", request.header("x-ext-version"))
         assertEquals("BiliPai/1.2.3-debug", request.header("User-Agent"))
         assertEquals(original.url, request.url)

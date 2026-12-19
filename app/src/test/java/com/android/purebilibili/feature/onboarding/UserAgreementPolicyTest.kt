@@ -51,19 +51,13 @@ class UserAgreementPolicyTest {
     }
 
     @Test
-    fun channelLinksIncludeTelegramChannelGroupAndGithub_withoutDisplayingUrls() {
+    fun channelLinksIncludeOnlyThisProjectsGithub_withoutDisplayingUrls() {
         val links = userAgreementChannelLinks(
-            telegramChannelUrl = "https://t.me/bilipai666",
-            telegramGroupUrl = "https://t.me/bilipai888/1",
-            githubUrl = "https://github.com/jay3-yy/BiliPai/",
+            githubUrl = "https://github.com/1363789447/BiliPai/",
         )
-        assertEquals(3, links.size)
-        assertEquals(
-            listOf("Telegram 频道", "Telegram 交流群", "开源地址"),
-            links.map { it.label },
-        )
-        assertTrue(links[0].url.contains("bilipai666"))
-        assertTrue(links[1].url.contains("bilipai888"))
-        assertTrue(links[2].url.contains("github.com"))
+        assertEquals(1, links.size)
+        assertEquals(listOf("开源地址"), links.map { it.label })
+        assertTrue(links.single().url.contains("1363789447"))
+        assertFalse(links.single().url.contains("t.me"))
     }
 }

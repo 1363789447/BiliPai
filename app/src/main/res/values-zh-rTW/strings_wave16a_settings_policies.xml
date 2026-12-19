@@ -447,7 +447,7 @@
     <string name="w16a_dest_changelog">檢視更新記錄</string>
     <string name="w16a_dest_changelog_sub">檢視目前版本與近期版本的功能變化</string>
     <string name="w16a_dest_onboarding">重看使用須知</string>
-    <string name="w16a_dest_onboarding_sub">開源約定與官方管道</string>
+    <string name="w16a_dest_onboarding_sub">開源約定與專案管道</string>
     <string name="w16a_dest_tips_sub">了解實用的快捷操作與進階功能</string>
     <string name="w16a_dest_kbd_sub">外接鍵盤時快速開啟搜尋與切換底列項目</string>
     <string name="w16a_dest_open_links">預設開啟連結</string>
@@ -456,7 +456,7 @@
     <string name="w16a_dest_donate_sub">支持專案後續持續開發與維護</string>
     <string name="w16a_dest_telegram">Telegram 頻道 / 交流群</string>
     <string name="w16a_dest_disclaimer">發佈管道聲明</string>
-    <string name="w16a_dest_disclaimer_sub">GitHub · Telegram 頻道與群組</string>
+    <string name="w16a_dest_disclaimer_sub">GitHub 倉庫</string>
     <string name="w16a_dest_nearby_sub">手機與平板區網加密配對、雙向接力續播</string>
     <string name="w16a_dest_appearance_sub">選擇介面風格、色彩、字型、顯示大小與啟動畫面</string>
     <string name="w16a_dest_playback">播放器與畫質</string>
@@ -972,7 +972,7 @@
     <string name="w16a_hl_primary_text_fmt">%1$s · 主要文字</string>
     <string name="w16a_hl_sub_text">說明文字</string>
     <string name="w16a_disclaimer_title">免責聲明</string>
-    <string name="w16a_disclaimer_body">本應用程式僅供學習與交流使用。\n\n官方管道：GitHub、Telegram 頻道與交流群。\n除上述管道外，不存在任何其他官方發佈途徑。\n\n請勿安裝來源不明的安裝檔，以免造成帳號與裝置安全風險。</string>
+    <string name="w16a_disclaimer_body">本應用程式僅供學習與交流使用。\n\n專案管道：GitHub 倉庫（https://github.com/1363789447/BiliPai）。\n除上述管道外，本專案沒有其他發佈途徑。\n\n請勿安裝來源不明的安裝檔，以免造成帳號與裝置安全風險。</string>
     <string name="w16a_shr_export_file">匯出至檔案</string>
     <string name="w16a_shr_share_file">分享匯出檔案</string>
     <string name="w16a_shr_save_profile">儲存目前設定</string>

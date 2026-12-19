@@ -425,14 +425,14 @@
     <string name="w16b_donut_a11y_fmt">%1$s %2$s; tap a segment or category to toggle selection</string>
     <string name="w16b_version_lbl">Version</string>
     <string name="w16b_a11y_bilipai_icon">BiliPai icon</string>
-    <string name="w16b_about_tagline">Keep it simple. Focus on content.</string>
+    <string name="w16b_about_tagline">Personal fork · Keep it simple. Focus on content.</string>
     <string name="w16b_view_version">Version Info</string>
     <string name="w16b_copy_version">Copy Version</string>
     <string name="w16b_about_developers">Developers</string>
     <string name="w16b_open_author_gh">Open jay3-yy\'s GitHub</string>
     <string name="w16b_about_other_contribs">Contributors (shuffled)</string>
     <string name="w16b_about_comm_rel">Community &amp; Releases</string>
-    <string name="w16b_about_comm_rel_sub">Get release announcements and update alerts</string>
+    <string name="w16b_about_comm_rel_sub">Get releases and updates from the GitHub repository</string>
     <string name="w16b_about_tg_group">Telegram Group</string>
     <string name="w16b_about_tg_group_sub">Discuss usage, tips, and bug reports</string>
     <string name="w16b_about_terms">Disclaimer &amp; Terms</string>

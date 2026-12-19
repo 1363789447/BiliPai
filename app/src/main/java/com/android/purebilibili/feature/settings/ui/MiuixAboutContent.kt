@@ -487,26 +487,12 @@ private fun AboutContributorsScrollIndicator(
 
 @Composable
 internal fun AboutCommunitySection(
-    onTelegramClick: () -> Unit,
-    onTelegramGroupClick: () -> Unit,
     onDisclaimerClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         AppPreferenceSectionTitle(stringResource(R.string.w16b_about_comm_rel))
         SettingsCardGroup {
-            AppPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.RELEASE_CHANNEL),
-                title = stringResource(R.string.w15_ua_tg_channel),
-                subtitle = stringResource(R.string.w16b_about_comm_rel_sub),
-                onClick = onTelegramClick,
-            )
-            AppPreference(
-                icon = rememberSettingsSemanticIcon(SettingsIconRole.INTERACTION_COMMENT),
-                title = stringResource(R.string.w16b_about_tg_group),
-                subtitle = stringResource(R.string.w16b_about_tg_group_sub),
-                onClick = onTelegramGroupClick,
-            )
             AppPreference(
                 icon = rememberSettingsSemanticIcon(SettingsIconRole.DISCLAIMER),
                 title = stringResource(R.string.w16b_about_terms),

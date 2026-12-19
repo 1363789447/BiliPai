@@ -5,7 +5,7 @@
     <string name="external_link_unavailable">无法打开此链接</string>
     <string name="history_activity_stats">阅读与观看统计</string>
     <string name="mini_player_notification_channel">小窗播放</string>
-    <string name="app_name">BiliPai</string>
+    <string name="app_name">BiliPai 个人版</string>
     <string name="navigation_dock_placement_title">导航栏位置</string>
     <string name="navigation_dock_placement_summary">将导航栏放在底部、左侧或右侧，适用于手机和平板</string>
     <string name="navigation_dock_placement_overrides_sidebar">左侧或右侧竖栏启用时，优先显示悬浮导航栏</string>
@@ -193,13 +193,13 @@
     <string name="onboarding_acknowledge">我已知晓</string>
     <string name="onboarding_notice_title">使用须知</string>
     <string name="onboarding_notice_intro">进入应用前，请阅读并勾选以下使用约定。</string>
-    <string name="onboarding_notice_review_intro">以下是 BiliPai 的开源使用约定与官方渠道，方便随时查阅。</string>
+    <string name="onboarding_notice_review_intro">以下是 BiliPai 个人版的开源使用约定与项目渠道，方便随时查阅。</string>
     <string name="onboarding_section_guidelines">使用约定</string>
     <string name="onboarding_section_agreement">协议与隐私</string>
     <string name="onboarding_view_user_agreement">用户协议与隐私政策</string>
     <string name="onboarding_view_user_agreement_summary">查看完整条款</string>
-    <string name="onboarding_official_channels">官方渠道</string>
-    <string name="onboarding_channels_description">更新与交流请仅通过以下官方渠道。</string>
+    <string name="onboarding_official_channels">项目渠道</string>
+    <string name="onboarding_channels_description">更新与反馈请通过以下项目渠道。</string>
     <string name="onboarding_telegram_channel">Telegram 频道</string>
     <string name="onboarding_telegram_group">Telegram 交流群</string>
     <string name="onboarding_open_source">开源地址</string>
@@ -245,7 +245,7 @@
     <string name="user_agreement_agree_continue">同意并继续</string>
     <string name="user_agreement_decline_exit">不同意并退出</string>
     <string name="user_agreement_section_open_source">一、软件性质与开源协议</string>
-    <string name="user_agreement_open_source_1">BiliPai 是一款基于 GNU GPL v3 协议开源的第三方哔哩哔哩客户端，源代码可在项目仓库（https://github.com/jay3-yy/BiliPai）公开获取。本应用与上海幻电信息科技有限公司（哔哩哔哩）无任何隶属、合作或授权关系，哔哩哔哩及相关名称、标识的权利归其各自权利人所有。本应用按“现状”提供，适用 GPL v3 的全部条款：在遵守 GPL v3 的前提下，您可自由使用、修改和再分发本应用；除 GPL v3 明文规定外，本应用不提供任何明示或默示的担保。您继续使用即表示同时接受本协议与 GPL v3 开源协议。</string>
+    <string name="user_agreement_open_source_1">BiliPai 个人版是基于 GNU GPL v3 协议开源的第三方哔哩哔哩客户端（基于 jay3-yy/BiliPai 修改），源代码可在项目仓库（https://github.com/1363789447/BiliPai）公开获取。本应用与上海幻电信息科技有限公司（哔哩哔哩）无任何隶属、合作或授权关系，哔哩哔哩及相关名称、标识的权利归其各自权利人所有。本应用按“现状”提供，适用 GPL v3 的全部条款：在遵守 GPL v3 的前提下，您可自由使用、修改和再分发本应用；除 GPL v3 明文规定外，本应用不提供任何明示或默示的担保。您继续使用即表示同时接受本协议与 GPL v3 开源协议。</string>
     <string name="user_agreement_open_source_2">本应用是完全免费的软件：任何渠道均不得单独出售、付费下载、捆绑收费或以牟利为目的进行分发。任何个人或组织均有权依据 GPL v3 从项目仓库免费获取完整源代码；如您是通过付费途径获得本应用的，您已遭受倒卖行为，请勿相信此类商业宣传，并可向项目仓库举报相关售卖渠道。</string>
     <string name="user_agreement_section_privacy">二、隐私与数据处理</string>
     <string name="user_agreement_privacy_1">1. 本应用不设任何开发者服务器，不收集、不上传您的个人身份信息、浏览记录或登录凭据。</string>
@@ -1655,8 +1655,8 @@
     <string name="settings_about_custom_bg_summary">调整关于页渐变与柔光</string>
     <string name="settings_about_custom_card_shape_title">自定义卡片形状</string>
     <string name="settings_about_custom_card_shape_summary">调整关于页卡片的四角形状</string>
-    <string name="settings_official_channels_header">官方渠道：GitHub · 频道 · 群组</string>
-    <string name="settings_official_channels_warning">请从官方渠道获取安装包，注意来源安全。</string>
+    <string name="settings_official_channels_header">项目渠道：GitHub</string>
+    <string name="settings_official_channels_warning">请从项目仓库获取安装包，注意来源安全。</string>
     <string name="settings_channel_label">频道</string>
     <string name="settings_group_label">群组</string>
     <string name="settings_full_disclaimer">完整声明</string>

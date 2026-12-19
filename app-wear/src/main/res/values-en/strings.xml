@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BiliPai</string>
+    <string name="app_name">BiliPai Personal</string>
     <string name="wear_waiting_phone">Waiting to connect to BiliPai on phone</string>
     <string name="wear_phone_locked">Privacy lock enabled on phone</string>
     <string name="wear_nothing_playing">Nothing playing</string>

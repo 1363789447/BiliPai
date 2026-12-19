@@ -4,7 +4,7 @@
   "maintainer": {
     "name": "BiliPai 共创工坊",
     "biliMid": 233333,
-    "url": "https://github.com/jay3-yy/BiliPai"
+    "url": "https://github.com/1363789447/BiliPai"
   },
   "updatedAt": "2026-12-18T17:19:59.570Z",
   "extensions": [
@@ -17,7 +17,7 @@
         "action.menu"
       ],
       "description": "从卡片复制标题和链接，摘录署名评论或复制播放时间点",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/menu-notes.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/menu-notes.bpx.js",
       "sha256": "559f6d86b7736db37a19c55291200489a2beef506b373e4cab5f5cbd11d2db00",
       "authorName": "BiliPai 项目示例",
       "changelog": "支持卡片、相关推荐、评论和播放器菜单",
@@ -32,7 +32,7 @@
         "player.track"
       ],
       "description": "纯本地识别视频简介里的 01:20 / 1:05:30 时间点，自动点亮播放器进度条章节分段与上下章跳转",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/desc-chapters.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/desc-chapters.bpx.js",
       "sha256": "64177b3a9d082c3019cd072adc30d826009e706f26760698f691fcdaef2747f6",
       "authorName": "BiliPai 官方工坊",
       "authorBiliMid": 233333,
@@ -49,7 +49,7 @@
         "action.menu"
       ],
       "description": "纯本地扫描视频简介中的 GitHub 仓库、arXiv 论文、文档链接与 BV 号，归类生成一键直达与复制列表",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/link-radar.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/link-radar.bpx.js",
       "sha256": "1d49792224788ae3ec318ec59661c9da16d3419336ffef18b30d21de6a34d9cd",
       "authorName": "BiliPai 官方工坊",
       "authorBiliMid": 233333,
@@ -65,7 +65,7 @@
         "home.lens"
       ],
       "description": "按当前场景（摸鱼短片 / 下饭中长片 / 硬核深度 / 伴听播客）纯本地重排首页推荐流并打上场景徽标",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/scene-lens.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/scene-lens.bpx.js",
       "sha256": "53f6441d1f96214490b160636a80ec934d66c4b47fbd43f99816daf57ff6e90c",
       "authorName": "BiliPai 官方工坊",
       "authorBiliMid": 233333,
@@ -81,7 +81,7 @@
         "detail.companion"
       ],
       "description": "无需 API Key，调用 Bangumi 公开接口在视频详情页展示番剧评分、排名、首播日期与简介，一键直达条目页",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/bangumi-wiki.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/bangumi-wiki.bpx.js",
       "sha256": "1baa1f4d40d719d2fed7d577fa8602f926968318e97951f4ff52593f60dcdcbf",
       "authorName": "BiliPai 官方工坊",
       "authorBiliMid": 233333,
@@ -97,7 +97,7 @@
         "feed.pipe"
       ],
       "description": "剥离夸张震惊体前缀，折叠超短引流视频并为深度长片打标",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/declickbait.bpx.json",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/declickbait.bpx.json",
       "sha256": "00463fbe1b8fa72cce8ae7acb86d8a9af329d698b18b22f1351d5c5a0bc7ce0d",
       "authorName": "BiliPai 共创工坊",
       "authorBiliMid": 233333,
@@ -113,7 +113,7 @@
         "detail.companion"
       ],
       "description": "提取 CC 字幕流式生成章节摘要与可点击跳转时间轴",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/ai-summary.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/ai-summary.bpx.js",
       "sha256": "6ddcd9f845a8245e14240b6b37fbc3d0128aa6942e978f703a14f35360b2cbc5",
       "authorName": "BiliPai Lab",
       "authorBiliMid": 10001,
@@ -129,7 +129,7 @@
         "player.track"
       ],
       "description": "为番剧与冷门剧集自动匹配补充弹幕轨并与主站弹幕混流",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/external-danmaku.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/external-danmaku.bpx.js",
       "sha256": "046bbf7665b368dba3ef9fe5ac3b9738533b010c09be454162128b051d1c8edc",
       "authorName": "番剧补完计划",
       "authorBiliMid": 668899,
@@ -145,7 +145,7 @@
         "home.lens"
       ],
       "description": "按高赞播比与完播潜力重排候选流，优先发现中小 UP 主硬核作品",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/hidden-gems-lens.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/hidden-gems-lens.bpx.js",
       "sha256": "9bc5c29f75a3380ba23602e64e614849d94050257c7d4c6583f44478aab8a87b",
       "authorName": "算法驯服师",
       "authorBiliMid": 5201314,
@@ -161,7 +161,7 @@
         "community.craft"
       ],
       "description": "提取热评中的时间轴指路生成置顶跳转卡，并折叠抽奖刷屏",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/comment-rep.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/comment-rep.bpx.js",
       "sha256": "e24406c33bf24a9417feb95c1ca77684423c49cf10288d2a4e391c84d6f78ed1",
       "authorName": "省流协会",
       "authorBiliMid": 778899,
@@ -177,7 +177,7 @@
         "theme.skin"
       ],
       "description": "适配亮暗双模与液态玻璃实时折射染色的轻量樱粉装扮色板",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/three-material-skin.bpx.json",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/three-material-skin.bpx.json",
       "sha256": "e06e1eb32fe19eb8aa35dd0bda7baf642264200191ee049556eaf5e553ed58dd",
       "authorName": "蓝雪视觉工坊",
       "authorBiliMid": 888888,
@@ -193,7 +193,7 @@
         "action.menu"
       ],
       "description": "在视频详情页注入快捷动作按钮，按自定义模板一键复制标题、BV号与链接",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/quick-copy-meta.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/quick-copy-meta.bpx.js",
       "sha256": "237924d7a37a6231aac4601508916675683695631dbfce3bd64e15c6cc081e44",
       "authorName": "BiliPai 共创工坊",
       "authorBiliMid": 233333,
@@ -209,7 +209,7 @@
         "detail.companion"
       ],
       "description": "纯本地演示 callout、table、seekSec 跳转与 callbackAction 翻页/切换视角交互",
-      "downloadUrl": "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/plugins/bpx-cookbook/interactive-guide.bpx.js",
+      "downloadUrl": "https://raw.githubusercontent.com/1363789447/BiliPai/main/plugins/bpx-cookbook/interactive-guide.bpx.js",
       "sha256": "d414bdc98498131d9ffdeea418b66dbcc9d5bf6c1089a5b670aa4d284fdc0658",
       "signature": "MEUCIBSSaA8KhmRKOyHSKIFKm+CdnVMbIV50davmVae9aQc5AiEAl0/3GqRhonhxrmk2tqTsYwrUHa9uRk+blTJ9MbbpNM4=",
       "authorName": "BiliPai 官方工坊",

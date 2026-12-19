@@ -647,22 +647,6 @@ private fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         aliases = listOf("打赏", "赞助", "支持")
     ),
     SettingsSearchEntry(
-        settingId = "legacy.034",
-        target = SettingsSearchTarget.TELEGRAM,
-        title = settingsDestinationCopy(SettingsSearchTarget.TELEGRAM).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.TELEGRAM).summary,
-        section = localizedString(R.string.onboarding_official_channels, "官方渠道"),
-        aliases = listOf("telegram", "tg", "频道", "交流群", "bilipai666", "bilipai888")
-    ),
-    SettingsSearchEntry(
-        settingId = "legacy.035",
-        target = SettingsSearchTarget.TWITTER,
-        title = settingsDestinationCopy(SettingsSearchTarget.TWITTER).title,
-        subtitle = settingsDestinationCopy(SettingsSearchTarget.TWITTER).summary,
-        section = localizedString(R.string.onboarding_official_channels, "官方渠道"),
-        aliases = listOf("twitter", "x", "推特")
-    ),
-    SettingsSearchEntry(
         settingId = "legacy.036",
         target = SettingsSearchTarget.DISCLAIMER,
         title = settingsDestinationCopy(SettingsSearchTarget.DISCLAIMER).title,

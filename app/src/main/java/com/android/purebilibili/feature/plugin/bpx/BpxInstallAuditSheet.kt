@@ -419,7 +419,7 @@ private fun BpxInstallHeader(
 internal fun BpxTrustBadge(trustStatus: BpxTrustStatus) {
     val (label, bg, fg) = when (trustStatus) {
         BpxTrustStatus.OFFICIAL_REGISTRY -> Triple(
-            "官方源",
+            "应用内置",
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
         )

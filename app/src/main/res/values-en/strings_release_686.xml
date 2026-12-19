@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="release686_hl_bpx_market_t">Plugin Marketplace &amp; ECDSA Pinning</string>
-    <string name="release686_hl_bpx_market_d">External extensions now run in an isolated QuickJS process connected to the BiliPai-Plugins marketplace with a pinned ECDSA public key, improved Plugin Center layout, clickable Markdown links, and source-scoped revocation.</string>
+    <string name="release686_hl_bpx_market_t">Plugin Sandbox &amp; ECDSA Verification</string>
+    <string name="release686_hl_bpx_market_d">External extensions now run in an isolated QuickJS process. This personal fork no longer ships an online plugin marketplace by default; built-in samples and signed subscription sources you add yourself keep working. Plugin Center layout is improved, with clickable Markdown links and source-scoped revocation.</string>
     <string name="release686_hl_comment_composer_t">Comment Keyboards &amp; Local Stickers</string>
     <string name="release686_hl_comment_composer_d">Added the comment.composer slot and a dedicated keyboard button beside Post, supporting long-press variants, custom phrase bindings, video context variables, preview-first script formatting, local .zip sticker packs, and two built-in samples.</string>
     <string name="release686_hl_annual_report_t">2026 Year in Review Dialog</string>

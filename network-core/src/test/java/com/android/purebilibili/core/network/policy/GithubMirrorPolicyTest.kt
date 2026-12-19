@@ -19,10 +19,10 @@ class GithubMirrorPolicyTest {
     @Test
     fun `recognizes mirrorable github resource URLs`() {
         val allowed = listOf(
-            "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/README.md",
+            "https://raw.githubusercontent.com/1363789447/BiliPai/main/README.md",
             "https://gist.githubusercontent.com/user/123456/raw/plugin.json",
-            "https://github.com/jay3-yy/BiliPai/releases/download/v0.9.0/app.apk",
-            "https://github.com/jay3-yy/BiliPai/releases/latest/download/app.apk",
+            "https://github.com/1363789447/BiliPai/releases/download/v0.9.0/app.apk",
+            "https://github.com/1363789447/BiliPai/releases/latest/download/app.apk",
             "https://github.com/owner/repo/raw/main/file.json",
             "https://github.com/owner/repo/archive/refs/tags/v1.0.zip",
             "https://RAW.GITHUBUSERCONTENT.COM:443/owner/repo/main/file.png",
@@ -35,16 +35,16 @@ class GithubMirrorPolicyTest {
     @Test
     fun `rejects github api avatars html pages non https and lookalike domains`() {
         val rejected = listOf(
-            "https://api.github.com/repos/jay3-yy/BiliPai/releases",
+            "https://api.github.com/repos/1363789447/BiliPai/releases",
             "https://avatars.githubusercontent.com/u/116626041?v=4",
-            "https://github.com/jay3-yy/BiliPai",
-            "https://github.com/jay3-yy/BiliPai/issues/new",
-            "https://github.com/jay3-yy/BiliPai/releases",
-            "http://raw.githubusercontent.com/jay3-yy/BiliPai/main/README.md",
-            "https://raw.githubusercontent.com.evil.com/jay3-yy/BiliPai/main/README.md",
-            "https://user:pass@raw.githubusercontent.com/jay3-yy/BiliPai/main/README.md",
-            "https://raw.githubusercontent.com:8443/jay3-yy/BiliPai/main/README.md",
-            "https://ghfast.top/https://raw.githubusercontent.com/jay3-yy/BiliPai/main/README.md",
+            "https://github.com/1363789447/BiliPai",
+            "https://github.com/1363789447/BiliPai/issues/new",
+            "https://github.com/1363789447/BiliPai/releases",
+            "http://raw.githubusercontent.com/1363789447/BiliPai/main/README.md",
+            "https://raw.githubusercontent.com.evil.com/1363789447/BiliPai/main/README.md",
+            "https://user:pass@raw.githubusercontent.com/1363789447/BiliPai/main/README.md",
+            "https://raw.githubusercontent.com:8443/1363789447/BiliPai/main/README.md",
+            "https://ghfast.top/https://raw.githubusercontent.com/1363789447/BiliPai/main/README.md",
             "https://raw.githubusercontent.com/",
             "https://github.com/owner/repo/releases",
         )

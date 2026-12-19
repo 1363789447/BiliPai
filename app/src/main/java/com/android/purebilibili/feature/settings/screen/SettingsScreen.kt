@@ -347,8 +347,6 @@ fun SettingsScreen(
         }
     }
     val onExportLogsAction: () -> Unit = { showLogExportDialog = true }
-    val onTelegramClick: () -> Unit = { openExternalUri(OFFICIAL_TELEGRAM_CHANNEL_URL) }
-    val onTelegramGroupClick: () -> Unit = { openExternalUri(OFFICIAL_TELEGRAM_GROUP_URL) }
     val onTwitterClick: () -> Unit = { openExternalUri("https://x.com/YangY_0x00") }
     val onGithubClick: () -> Unit = { openExternalUri(OFFICIAL_GITHUB_URL) }
     val onVerificationClick: () -> Unit = {
@@ -728,8 +726,7 @@ fun SettingsScreen(
     if (showReleaseDisclaimerDialog) {
         ReleaseChannelDisclaimerDialog(
             onDismiss = { showReleaseDisclaimerDialog = false },
-            onOpenGithub = onGithubClick,
-            onOpenTelegram = onTelegramClick
+            onOpenGithub = onGithubClick
         )
     }
 
@@ -842,8 +839,6 @@ fun SettingsScreen(
                     onViewReleaseNotesClick = onViewReleaseNotesAction,
                     onVersionClick = onVersionClickAction,
                     onReplayOnboardingClick = onReplayOnboardingClick,
-                    onTelegramClick = onTelegramClick,
-                    onTelegramGroupClick = onTelegramGroupClick,
                     onTwitterClick = onTwitterClick,
                     onSettingsShareClick = onSettingsShareClick,
                     onWebDavBackupClick = onWebDavBackupClick,
@@ -1028,8 +1023,6 @@ private fun MobileSettingsNavLayout(
     onViewReleaseNotesClick: () -> Unit,
     onVersionClick: () -> Unit,
     onReplayOnboardingClick: () -> Unit,
-    onTelegramClick: () -> Unit,
-    onTelegramGroupClick: () -> Unit = {},
     onTwitterClick: () -> Unit,
     onSettingsShareClick: () -> Unit,
     onWebDavBackupClick: () -> Unit,
@@ -1134,8 +1127,6 @@ private fun MobileSettingsNavLayout(
         onAutoCacheClearIntervalChange = onAutoCacheClearIntervalChange,
         onAutoCacheClearThresholdChange = onAutoCacheClearThresholdChange,
         onGithubClick = onGithubClick,
-        onTelegramClick = onTelegramClick,
-        onTelegramGroupClick = onTelegramGroupClick,
         onTwitterClick = onTwitterClick,
         onDonateClick = onDonateClick,
         onDisclaimerClick = onDisclaimerClick,

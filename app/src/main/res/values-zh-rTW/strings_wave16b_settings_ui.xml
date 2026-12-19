@@ -425,14 +425,14 @@
     <string name="w16b_donut_a11y_fmt">%1$s %2$s；可點擊扇區或分類列修改選擇</string>
     <string name="w16b_version_lbl">版本</string>
     <string name="w16b_a11y_bilipai_icon">BiliPai 圖示</string>
-    <string name="w16b_about_tagline">簡單一點，專注內容</string>
+    <string name="w16b_about_tagline">個人維護版 · 簡單一點，專注內容</string>
     <string name="w16b_view_version">檢視版本</string>
     <string name="w16b_copy_version">複製版本號</string>
     <string name="w16b_about_developers">開發者</string>
     <string name="w16b_open_author_gh">開啟 jay3-yy 的 GitHub</string>
     <string name="w16b_about_other_contribs">其他貢獻者（隨機排序）</string>
     <string name="w16b_about_comm_rel">社群與發佈</string>
-    <string name="w16b_about_comm_rel_sub">取得版本發佈與更新通知</string>
+    <string name="w16b_about_comm_rel_sub">從 GitHub 倉庫取得版本發佈與更新</string>
     <string name="w16b_about_tg_group">Telegram 群組</string>
     <string name="w16b_about_tg_group_sub">交流使用體驗與問題回饋</string>
     <string name="w16b_about_terms">使用聲明</string>

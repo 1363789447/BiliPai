@@ -15,7 +15,7 @@ import java.io.IOException
 
 class GithubMirrorInterceptorTest {
 
-    private val rawUrl = "https://raw.githubusercontent.com/jay3-yy/BiliPai/main/README.md"
+    private val rawUrl = "https://raw.githubusercontent.com/1363789447/BiliPai/main/README.md"
     private val enabledSettings = GithubMirrorSettings(
         enabled = true,
         source = GithubMirrorSource.GHFAST,
@@ -141,7 +141,7 @@ class GithubMirrorInterceptorTest {
         val postRequest = Request.Builder().url(rawUrl).post("body".toRequestBody()).build()
         val authRequest = Request.Builder().url(rawUrl).header("Authorization", "Bearer token").build()
         val cookieRequest = Request.Builder().url(rawUrl).header("Cookie", "sid=1").build()
-        val apiRequest = Request.Builder().url("https://api.github.com/repos/jay3-yy/BiliPai/releases").build()
+        val apiRequest = Request.Builder().url("https://api.github.com/repos/1363789447/BiliPai/releases").build()
 
         listOf(postRequest, authRequest, cookieRequest, apiRequest).forEach { req ->
             client.newCall(req).execute().use { assertEquals("direct", it.body.string()) }
@@ -151,7 +151,7 @@ class GithubMirrorInterceptorTest {
                 rawUrl,
                 rawUrl,
                 rawUrl,
-                "https://api.github.com/repos/jay3-yy/BiliPai/releases",
+                "https://api.github.com/repos/1363789447/BiliPai/releases",
             ),
             requestedUrls,
         )

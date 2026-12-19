@@ -19,18 +19,11 @@ import com.android.purebilibili.core.util.localizedString
 import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.core.ui.AppDialogAction
 
-const val OFFICIAL_GITHUB_URL = "https://github.com/jay3-yy/BiliPai/"
-/** 官方 Telegram 频道（公告 / 发布） */
-const val OFFICIAL_TELEGRAM_CHANNEL_URL = "https://t.me/bilipai666"
-/** 官方 Telegram 交流群（话题入口） */
-const val OFFICIAL_TELEGRAM_GROUP_URL = "https://t.me/bilipai888/1"
-/** 兼容旧调用：默认打开频道 */
-const val OFFICIAL_TELEGRAM_URL = OFFICIAL_TELEGRAM_CHANNEL_URL
+const val OFFICIAL_GITHUB_URL = "https://github.com/1363789447/BiliPai/"
 @Composable
 fun ReleaseChannelDisclaimerDialog(
     onDismiss: () -> Unit,
     onOpenGithub: () -> Unit,
-    onOpenTelegram: () -> Unit,
     title: String = stringResource(R.string.w16a_disclaimer_title)
 ) {
     AppAlertDialog(
@@ -56,9 +49,6 @@ fun ReleaseChannelDisclaimerDialog(
                 ) {
                     AppTextButton(onClick = onOpenGithub) {
                         AppText("GitHub", maxLines = 1, softWrap = false)
-                    }
-                    AppTextButton(onClick = onOpenTelegram) {
-                        AppText(localizedString(R.string.settings_channel_label, "频道"), maxLines = 1, softWrap = false)
                     }
                 }
             }

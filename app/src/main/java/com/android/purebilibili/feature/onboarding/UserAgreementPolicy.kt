@@ -31,18 +31,8 @@ fun userAgreementIntroText(): String =
 fun userAgreementClauseList(): List<UserAgreementClause> = UserAgreementClause.entries
 
 fun userAgreementChannelLinks(
-    telegramChannelUrl: String,
-    telegramGroupUrl: String,
     githubUrl: String,
 ): List<UserAgreementChannelLink> = listOf(
-    UserAgreementChannelLink(
-        label = localizedString(R.string.w15_ua_tg_channel, "Telegram 频道"),
-        url = telegramChannelUrl,
-    ),
-    UserAgreementChannelLink(
-        label = localizedString(R.string.w15_ua_tg_group, "Telegram 交流群"),
-        url = telegramGroupUrl,
-    ),
     UserAgreementChannelLink(
         label = localizedString(R.string.w15_ua_github, "开源地址"),
         url = githubUrl,
