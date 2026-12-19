@@ -29,6 +29,7 @@
    - SponsorBlock 的 `Origin` 标识与本仓库保持一致。
    - `.github/workflows/Build.yml` 的 `appId` 更新为个人版包名；FCM 配置改为可选，没有 `FCM` Secret 时也能构建；仍支持发布签名。
    - 新增 `.github/workflows/PersonalBuild.yml`：不依赖上游的 `Build` 工作流与质量门禁，使用自己的签名密钥构建 APK，并在推送 `v*` 标签时发布到本仓库 Releases。
+   - 上游的 `Build` 工作流在未改动的上游提交上就有 PerfGuard 失败（OversizedComposableDetectorTest、design-system 测试编译、29 条 lint 体积超限），因此已禁用其 push 自动触发；推荐使用 `Personal Build`。
    - 保留了上游署名、贡献者名单、历史 CHANGELOG、文档以及打赏/支持作者入口（自愿入口，不参与应用功能）。
 
 ## 仓库内仍会出现 `jay3-yy` 的地方

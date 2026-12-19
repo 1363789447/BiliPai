@@ -96,7 +96,7 @@ cd BiliPai
 
 Miuix 依赖从 GitHub Packages 获取，需在本机 `~/.gradle/gradle.properties` 配置 `gpr.user`、`gpr.key`（或设置 `GITHUB_ACTOR`、`GITHUB_TOKEN`）。APK 输出至 `app/build/outputs/bilipai/dev/`。`app/google-services.json` 为可选配置，缺失时跳过 Firebase。
 
-个人版发布签名使用你自己的 keystore。若要通过仓库自带的 GitHub Actions 构建并生成可安装的 release 包，请在本仓库 Secrets 中配置 `RELEASE_KEYSTORE_BASE64`、`RELEASE_STORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`（`FCM` 为可选项，不配置也能构建）。具体步骤见 [FORK_NOTES.md](FORK_NOTES.md)。
+个人版发布签名使用你自己的 keystore。若要通过 `Personal Build` 工作流构建并生成可安装的 release 包，请在本仓库 Secrets 中配置 `RELEASE_KEYSTORE_BASE64`、`RELEASE_STORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`（`FCM` 为可选项，不配置也能构建）。具体步骤见 [FORK_NOTES.md](FORK_NOTES.md)。上游的 `Build` 工作流因包含上游提交本身已有的 PerfGuard 失败项，已在本仓库禁用其自动触发。
 
 ## 参与贡献
 

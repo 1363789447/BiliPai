@@ -94,7 +94,7 @@ cd BiliPai
 
 Miuix dependencies require GitHub Packages access. Set `gpr.user` and `gpr.key` in your local `~/.gradle/gradle.properties`, or use `GITHUB_ACTOR` and `GITHUB_TOKEN`. APKs are exported to `app/build/outputs/bilipai/dev/`. `app/google-services.json` is optional; Firebase is skipped when absent.
 
-Release signing uses your own keystore. To build an installable release APK with the repository's GitHub Actions workflow, configure `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` in this repository's Secrets. `FCM` is optional. See [FORK_NOTES.md](FORK_NOTES.md) for the steps.
+Release signing uses your own keystore. To build an installable release APK with the `Personal Build` workflow, configure `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` in this repository's Secrets. `FCM` is optional. See [FORK_NOTES.md](FORK_NOTES.md) for the steps. The upstream `Build` workflow's automatic trigger is disabled here because its PerfGuard check already fails on the untouched upstream commit.
 
 ## Contributing
 
