@@ -216,11 +216,8 @@ internal fun VideoPlayerGamepadControllerEffect(
                     window.attributes = params
                 }
                 GamepadPlayerAction.ToggleMute -> {
-                    audioManager.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        AudioManager.ADJUST_TOGGLE_MUTE,
-                        AudioManager.FLAG_SHOW_UI,
-                    )
+                    val muted = com.android.purebilibili.core.player.PlayerVolumeController.toggleMuted(player)
+                    latestShowFeedback(context.getString(if (muted) R.string.w9v_mute_state_on else R.string.w9v_mute_state_off))
                 }
                 GamepadPlayerAction.ToggleDanmaku -> {
                     val newState = !danmakuManager.isEnabled
@@ -248,7 +245,7 @@ internal fun VideoPlayerGamepadControllerEffect(
                     val currentCid = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
                     val currentIndex = pages.indexOfFirst { it.cid == currentCid }
                     if (currentIndex > 0) {
-                        latestGamepadPageSelect(pages[currentIndex - 1].page)
+                        latestGamepadPageSelect(currentIndex - 1)
                         latestShowFeedback(context.getString(R.string.w10v_prev_part))
                     } else {
                         latestShowFeedback(context.getString(R.string.w10v_first_part_already))
@@ -259,7 +256,7 @@ internal fun VideoPlayerGamepadControllerEffect(
                     val currentCid = (latestGamepadUiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
                     val currentIndex = pages.indexOfFirst { it.cid == currentCid }
                     if (currentIndex in 0 until pages.lastIndex) {
-                        latestGamepadPageSelect(pages[currentIndex + 1].page)
+                        latestGamepadPageSelect(currentIndex + 1)
                         latestShowFeedback(context.getString(R.string.w10v_next_part))
                     } else {
                         latestShowFeedback(context.getString(R.string.w10v_last_part_already))
@@ -373,11 +370,8 @@ internal fun handleVideoPlayerKeyEvent(
             true
         }
         PlayerKeyAction.ToggleMute -> {
-            audioManager.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC,
-                AudioManager.ADJUST_TOGGLE_MUTE,
-                AudioManager.FLAG_SHOW_UI,
-            )
+            val muted = com.android.purebilibili.core.player.PlayerVolumeController.toggleMuted(playerState.player)
+            showPlayerFeedback(context.getString(if (muted) R.string.w9v_mute_state_on else R.string.w9v_mute_state_off))
             true
         }
         PlayerKeyAction.ToggleTheaterMode -> {
@@ -441,7 +435,7 @@ internal fun handleVideoPlayerKeyEvent(
             val currentCid = (uiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
             val currentIndex = pages.indexOfFirst { it.cid == currentCid }
             if (currentIndex > 0) {
-                onPageSelect(pages[currentIndex - 1].page)
+                onPageSelect(currentIndex - 1)
                 showPlayerFeedback(context.getString(R.string.w10v_prev_part))
             } else {
                 showPlayerFeedback(context.getString(R.string.w10v_first_part_already))
@@ -453,7 +447,7 @@ internal fun handleVideoPlayerKeyEvent(
             val currentCid = (uiState as? VideoPlaybackUiState.Success)?.info?.cid ?: 0L
             val currentIndex = pages.indexOfFirst { it.cid == currentCid }
             if (currentIndex in 0 until pages.lastIndex) {
-                onPageSelect(pages[currentIndex + 1].page)
+                onPageSelect(currentIndex + 1)
                 showPlayerFeedback(context.getString(R.string.w10v_next_part))
             } else {
                 showPlayerFeedback(context.getString(R.string.w10v_last_part_already))

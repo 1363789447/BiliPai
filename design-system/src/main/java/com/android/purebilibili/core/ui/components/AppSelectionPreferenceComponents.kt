@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -67,9 +68,11 @@ import com.android.purebilibili.core.ui.resolveAppContentDialogLayoutPolicy
 import com.android.purebilibili.core.ui.resolveAppContentDialogProperties
 import kotlin.math.round
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import com.android.purebilibili.core.ui.toCachedImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
-import top.yukonga.miuix.kmp.icon.basic.Check as NativeCheck
+import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
+import top.yukonga.miuix.kmp.icon.symbol.Ok as NativeCheck
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
 
 enum class AppSingleChoicePresentation(val storageValue: String) {
@@ -108,6 +111,8 @@ data class AppSingleChoicePopupRequest(
     val onSourceVisibilityChange: (Boolean) -> Unit = {},
     val carriedPress: AppSingleChoicePopupPress? = null,
     val menu: AppGlassMenuRequest? = null,
+    /** 菜单定位沿用打开时的快照，文字形变跟随列表中的控件。 */
+    val liveControlBounds: State<androidx.compose.ui.geometry.Rect?>? = null,
 )
 
 /**
@@ -162,7 +167,7 @@ fun <T> AppSingleChoicePreference(
     if (glassPresenter != null) {
         var anchorBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label
-        var controlBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+        val controlBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         var sourceVisible by remember { mutableStateOf(true) }
         val controlLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
         val selectWithFeedback = appValueChangeWithFeedback<Any?> { value ->
@@ -181,7 +186,8 @@ fun <T> AppSingleChoicePreference(
                     selectedValue = selectedValue as Any?,
                     anchorBoundsInWindow = anchorBounds,
                     centered = presentation == AppSingleChoicePresentation.CENTERED_DIALOG,
-                    controlBoundsInWindow = controlBounds,
+                    controlBoundsInWindow = controlBounds.value,
+                    liveControlBounds = controlBounds,
                     sourceLayer = controlLayer,
                     onSourceVisibilityChange = { visible -> sourceVisible = visible },
                     optionLeading = if (optionLeading != null) {
@@ -195,7 +201,7 @@ fun <T> AppSingleChoicePreference(
         }
         val pressModifier = rememberChoicePopupPressModifier(
             enabled = enabled && presentation == AppSingleChoicePresentation.WINDOW_POPUP,
-            toWindow = { local -> (controlBounds?.topLeft ?: androidx.compose.ui.geometry.Offset.Zero) + local },
+            toWindow = { local -> (controlBounds.value?.topLeft ?: androidx.compose.ui.geometry.Offset.Zero) + local },
             onOpen = { presentChoice(it) },
         )
         Box(
@@ -215,7 +221,7 @@ fun <T> AppSingleChoicePreference(
                             .widthIn(max = 160.dp)
                             .heightIn(min = 32.dp)
                             .then(pressModifier)
-                            .onGloballyPositioned { controlBounds = it.boundsInWindow() }
+                            .onGloballyPositioned { controlBounds.value = it.boundsInWindow(clipBounds = false) }
                             .drawWithContent {
                                 controlLayer.record { this@drawWithContent.drawContent() }
                                 if (sourceVisible) drawLayer(controlLayer)
@@ -239,7 +245,7 @@ fun <T> AppSingleChoicePreference(
                             val useMiuixIcons = phosphorUnfold == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                             Icon(
                                 imageVector = phosphorUnfold
-                                    ?: if (useMiuixIcons) MiuixIcons.Basic.ArrowUpDown else Icons.Default.UnfoldMore,
+                                    ?: if (useMiuixIcons) MiuixIcons.Symbol.CallOutMenu.toCachedImageVector(SymbolWeights.Light) else Icons.Default.UnfoldMore,
                                 contentDescription = null,
                                 tint = AppContentColors.secondaryText(),
                                 modifier = if (useMiuixIcons) Modifier.size(width = 10.dp, height = 16.dp) else Modifier.size(16.dp),
@@ -371,7 +377,7 @@ fun <T> AppSingleChoicePreference(
                                         val useMiuixIcons = phosphorCheck == null && currentAppSemanticIconFamily() == AppSemanticIconFamily.MIUIX
                                         Icon(
                                             imageVector = phosphorCheck
-                                                ?: if (useMiuixIcons) MiuixIcons.Basic.NativeCheck else Icons.Default.Check,
+                                                ?: if (useMiuixIcons) MiuixIcons.Symbol.NativeCheck.toCachedImageVector() else Icons.Default.Check,
                                             contentDescription = null,
                                             tint = AppContentColors.link(),
                                             modifier = if (useMiuixIcons || phosphorCheck != null) Modifier.size(20.dp) else Modifier,

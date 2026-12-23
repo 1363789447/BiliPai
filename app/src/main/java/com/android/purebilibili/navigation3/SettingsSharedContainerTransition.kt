@@ -2,6 +2,7 @@
 
 package com.android.purebilibili.navigation3
 
+import com.android.purebilibili.core.ui.liquidglass.primitives.scaledGlassOutline
 import android.util.Log
 import android.view.animation.AnimationUtils
 import androidx.activity.compose.LocalActivity
@@ -386,11 +387,20 @@ internal fun resolveSharedContainerCornerRadiusPx(
     open: Float,
     floatingFloorPx: Float,
     windowHasNoCorners: Boolean,
+    freeDragActive: Boolean = false,
 ): Float {
-    if (!windowHasNoCorners) {
-        return resolveDetachedContainerCornerRadiusPx(sourcePx, destinationPx, open, floatingFloorPx)
-    }
     val t = if (open.isFinite()) open.coerceIn(0f, 1f) else 0f
+    if (freeDragActive) {
+        // 自由跟手拖拽悬浮态：卡片尚未落槽，四角至少维持悬浮圆角下限，
+        // 防止平铺/组内条目拖远（open -> 0）后退化为 90° 直角矩形。
+        val floor = floatingFloorPx.coerceAtLeast(0f)
+        val floatingSource = maxOf(sourcePx.coerceAtLeast(0f), floor)
+        val floatingDest = if (windowHasNoCorners) floor else maxOf(destinationPx.coerceAtLeast(0f), floor)
+        return floatingSource + (floatingDest - floatingSource) * t
+    }
+    if (!windowHasNoCorners) {
+        return resolveDetachedContainerCornerRadiusPx(sourcePx, destinationPx, t, floatingFloorPx)
+    }
     val safeSource = sourcePx.coerceAtLeast(0f)
     if (t <= 0f) return safeSource
     if (t >= 1f) return 0f
@@ -703,7 +713,7 @@ private class SharedContainerGlassRimCache {
     private var lastTr = -1f
     private var lastBr = -1f
     private var lastBl = -1f
-    private var cachedOutline: Outline.Rounded? = null
+    private var cachedOutline: Outline? = null
 
     fun draw(
         scope: DrawScope,
@@ -721,15 +731,7 @@ private class SharedContainerGlassRimCache {
             abs(lastW - screenWidth) <= 0.1f && abs(lastH - screenHeight) <= 0.1f &&
                 abs(lastTl - tl) <= 0.05f && abs(lastTr - tr) <= 0.05f &&
                 abs(lastBr - br) <= 0.05f && abs(lastBl - bl) <= 0.05f
-        } ?: Outline.Rounded(
-            RoundRect(
-                rect = Rect(0f, 0f, screenWidth, screenHeight),
-                topLeft = CornerRadius(tl, tl),
-                topRight = CornerRadius(tr, tr),
-                bottomRight = CornerRadius(br, br),
-                bottomLeft = CornerRadius(bl, bl),
-            ),
-        ).also {
+        } ?: scaledGlassOutline(screenWidth, screenHeight, tl, tr, br, bl).also {
             lastW = screenWidth
             lastH = screenHeight
             lastTl = tl
@@ -1264,6 +1266,8 @@ internal fun isDeterministicSharedSourceCardHidden(
 }
 
 private class DeterministicSharedContainerClipShape : Shape {
+    var glassScaleX = 0f
+    var glassScaleY = 0f
     var tlX = 0f
     var tlY = 0f
     var trX = 0f
@@ -1310,7 +1314,13 @@ private class DeterministicSharedContainerClipShape : Shape {
         lastHeight = size.height
         val maxX = size.width * 0.5f
         val maxY = size.height * 0.5f
-        val outline = Outline.Rounded(
+        val outline = if (glassScaleX > 0f && glassScaleY > 0f) {
+            scaledGlassOutline(
+                size.width * glassScaleX, size.height * glassScaleY,
+                tlX * glassScaleX, trX * glassScaleX, brX * glassScaleX, blX * glassScaleX,
+                glassScaleX, glassScaleY,
+            )
+        } else Outline.Rounded(
             RoundRect(
                 rect = Rect(0f, 0f, size.width, size.height),
                 topLeft = CornerRadius(tlX.coerceIn(0f, maxX), tlY.coerceIn(0f, maxY)),
@@ -1331,6 +1341,7 @@ private class DeterministicSharedContainerShapeCache {
     fun resolve(
         tlPx: Float, trPx: Float, brPx: Float, blPx: Float,
         outerScaleX: Float, outerScaleY: Float,
+        glass: Boolean,
     ): Shape {
         val sx = outerScaleX.coerceAtLeast(0.01f)
         val sy = outerScaleY.coerceAtLeast(0.01f)
@@ -1344,9 +1355,17 @@ private class DeterministicSharedContainerShapeCache {
         val blY = blPx / sy
         if (tlX <= 0.05f && trX <= 0.05f && brX <= 0.05f && blX <= 0.05f) return RectangleShape
         val current = shapes[index]
-        if (current.matches(tlX, tlY, trX, trY, brX, brY, blX, blY)) return current
+        val glassX = if (glass) sx else 0f
+        val glassY = if (glass) sy else 0f
+        if (current.glassScaleX == glassX && current.glassScaleY == glassY &&
+            current.matches(tlX, tlY, trX, trY, brX, brY, blX, blY)
+        ) return current
         index = 1 - index
-        return shapes[index].also { it.update(tlX, tlY, trX, trY, brX, brY, blX, blY) }
+        return shapes[index].also {
+            it.glassScaleX = glassX
+            it.glassScaleY = glassY
+            it.update(tlX, tlY, trX, trY, brX, brY, blX, blY)
+        }
     }
 }
 
@@ -1961,10 +1980,11 @@ internal fun settingsSharedContainerDestination(
                     val floatingFloorPx = DETACHED_FLOATING_CORNER_FLOOR_DP.toPx()
                     val cornerP = frame.cornerProgress
                     shape = shapeCache.resolve(
-                        tlPx = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topLeft, cornerP, floatingFloorPx, windowHasNoCorners),
-                        trPx = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topRight, cornerP, floatingFloorPx, windowHasNoCorners),
-                        brPx = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomRight, cornerP, floatingFloorPx, windowHasNoCorners),
-                        blPx = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomLeft, cornerP, floatingFloorPx, windowHasNoCorners),
+                        glass = liquidGlassEnabled(),
+                        tlPx = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topLeft, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive),
+                        trPx = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topRight, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive),
+                        brPx = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomRight, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive),
+                        blPx = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomLeft, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive),
                         outerScaleX = geometry.outerScaleX,
                         outerScaleY = geometry.outerScaleY,
                     )
@@ -2123,10 +2143,10 @@ internal fun settingsSharedContainerDestination(
                         val screenHeight = (size.height * geometry.outerScaleY).coerceAtLeast(1f)
                         val maxCorner = minOf(screenWidth, screenHeight) * 0.5f
                         val cornerP = frame.cornerProgress
-                        val tl = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topLeft, cornerP, floatingFloorPx, windowHasNoCorners).coerceIn(0f, maxCorner)
-                        val tr = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topRight, cornerP, floatingFloorPx, windowHasNoCorners).coerceIn(0f, maxCorner)
-                        val br = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomRight, cornerP, floatingFloorPx, windowHasNoCorners).coerceIn(0f, maxCorner)
-                        val bl = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomLeft, cornerP, floatingFloorPx, windowHasNoCorners).coerceIn(0f, maxCorner)
+                        val tl = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topLeft, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive).coerceIn(0f, maxCorner)
+                        val tr = resolveSharedContainerCornerRadiusPx(startTopPx, corners.topRight, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive).coerceIn(0f, maxCorner)
+                        val br = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomRight, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive).coerceIn(0f, maxCorner)
+                        val bl = resolveSharedContainerCornerRadiusPx(startBottomPx, corners.bottomLeft, cornerP, floatingFloorPx, windowHasNoCorners, frame.freeDragActive).coerceIn(0f, maxCorner)
                         // 逆缩放还原至 1:1 屏幕像素坐标系绘制描边，保证扁宽胶囊四边恒为均匀 0.75dp，
                         // 杜绝非等比缩放导致左右竖边变粗闪烁。
                         scale(

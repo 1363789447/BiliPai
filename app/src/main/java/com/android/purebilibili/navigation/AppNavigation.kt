@@ -959,6 +959,8 @@ fun AppNavigation(
             key(
                 globalHomeWallpaperUri,
                 effectiveHomeSettings.homeWallpaperEffectMode,
+                effectiveHomeSettings.homeWallpaperCustomBlurDp,
+                effectiveHomeSettings.homeWallpaperDimPercent,
                 wallpaperTransform,
                 backgroundColor,
                 wallpaperViewport.value.width,
@@ -983,6 +985,8 @@ fun AppNavigation(
         val globalHomeWallpaperAppearance = remember(
             globalHomeWallpaperUri,
             effectiveHomeSettings.homeWallpaperEffectMode,
+            effectiveHomeSettings.homeWallpaperCustomBlurDp,
+            effectiveHomeSettings.homeWallpaperDimPercent,
             renderRootWallpaper,
             isLightBackground,
             isDataSaverActiveForGlobalWallpaper
@@ -992,6 +996,8 @@ fun AppNavigation(
                 effectMode = effectiveHomeSettings.homeWallpaperEffectMode,
                 isDarkTheme = !isLightBackground,
                 isDataSaverActive = isDataSaverActiveForGlobalWallpaper,
+                customBlurRadiusDp = effectiveHomeSettings.homeWallpaperCustomBlurDp,
+                customDimPercent = effectiveHomeSettings.homeWallpaperDimPercent,
             )
         }
         val aboutEntry = currentNavigation3Key as? BiliPaiNavKey.SettingsCategory
@@ -1277,10 +1283,10 @@ fun AppNavigation(
             if (manager.isMiniMode || !manager.shouldShowInAppMiniPlayer()) return false
             return motion.tryStart(
                 player = player,
-                canCommit = { stillLeavingSource() && manager.player === player },
+                canCommit = stillLeavingSource,
                 onCommit = { hasMotion ->
                     if (hasMotion) {
-                        if (manager.shouldShowInAppMiniPlayer()) {
+                        if (manager.player === player && manager.shouldShowInAppMiniPlayer()) {
                             // Transfer ownership before the departing page disposes its surface.
                             manager.enterMiniMode()
                         } else {
@@ -1331,12 +1337,13 @@ fun AppNavigation(
             return motion.tryStart(
                 player = player,
                 nowPlayingLanding = landing,
-                canCommit = {
-                    stillLeavingSource() && manager.player === player &&
-                        manager.currentBvid == landing.bvid && manager.currentCid == landing.cid
-                },
+                canCommit = stillLeavingSource,
                 onCommit = { hasMotion ->
-                    val prepared = manager.prepareAudioNowPlayingForNavigationExit(videoKey.bvid)
+                    val playbackMatches = manager.player === player &&
+                        manager.currentBvid == landing.bvid && manager.currentCid == landing.cid
+                    val prepared = if (playbackMatches) {
+                        manager.prepareAudioNowPlayingForNavigationExit(videoKey.bvid)
+                    } else false
                     if (hasMotion && !prepared) motion.handoff?.let { motion.finish(it) }
                     onCommit(prepared)
                     landing.committed = hasMotion && prepared
@@ -3014,6 +3021,11 @@ fun AppNavigation(
         val bottomBarBackdropSource = backdropAndMotion.bottomBarBackdropSource
         val bottomBarBackdrop = backdropAndMotion.bottomBarBackdrop
         val componentMotionEnabled = backdropAndMotion.componentMotionEnabled
+        val nowPlayingOverlayPadding = if (showAudioNowPlayingInDock || showAudioNowPlayingIndependent) {
+            com.android.purebilibili.core.ui.NowPlayingBarOverlayAvoidancePadding
+        } else {
+            0.dp
+        }
         AppNavigationChromeCompositionLocals(
             navigationWindowVisible = navigationWindowVisible,
             homeSettings = homeSettings,
@@ -3029,7 +3041,7 @@ fun AppNavigation(
             onPushTarget = ::pushNavigation3Target,
             setBottomBarVisible = setBottomBarVisible,
             bottomBarVisible = finalBottomBarVisible && !driveBottomBarByProgress,
-            bottomBarContentPadding = bottomBarContentPadding,
+            bottomBarContentPadding = bottomBarContentPadding + nowPlayingOverlayPadding,
             verticalDockSpace = verticalDockSpace.takeIf { bottomBarReservesSpace },
             globalWallpaperEnabled = globalWallpaperEnabled,
             wallpaperIsStatic = wallpaperIsStatic,
@@ -5743,7 +5755,7 @@ fun AppNavigation(
                             )
                             CompositionLocalProvider(
                                 LocalBottomBarVisible provides mainHostBottomBarVisible,
-                                LocalBottomBarContentPadding provides mainHostBottomBarContentPadding,
+                                LocalBottomBarContentPadding provides (mainHostBottomBarContentPadding + nowPlayingOverlayPadding),
                                 LocalVerticalPhoneDockSpace provides mainHostVerticalDockSpace,
                             ) {
                                 // MainHost 已由 NavDisplay entry 外层的
@@ -5881,6 +5893,7 @@ fun AppNavigation(
                         BiliPaiNavEntryContentRole.PROCESS_MEMORY,
                         BiliPaiNavEntryContentRole.PERFORMANCE_HISTORY,
                         BiliPaiNavEntryContentRole.SETTINGS_SEARCH,
+                        BiliPaiNavEntryContentRole.SETTINGS_ASSISTANT,
                         BiliPaiNavEntryContentRole.OPEN_SOURCE_LICENSES,
                         BiliPaiNavEntryContentRole.APPEARANCE_SETTINGS,
                         BiliPaiNavEntryContentRole.HOME_SETTINGS,
@@ -6031,9 +6044,10 @@ fun AppNavigation(
                     settingsContainerMorphEnabled =
                         appNavigationSettings.settingsContainerMorphEnabled,
                     preferWholeCardReturn = false,
-                    // 会话与伴随面板使用各自的返回入口，外层横滑会预览错误的页面。
+                    // 会话、伴随面板与强手势/冲突页使用各自的返回入口，外层横滑会冲突或预览错误的页面。
                     allowFullScreenSwipeBack = !companionSessionVisible &&
-                        !(currentNavigation3Key == BiliPaiNavKey.Inbox && inboxConversationVisible),
+                        !(currentNavigation3Key == BiliPaiNavKey.Inbox && inboxConversationVisible) &&
+                        com.android.purebilibili.navigation3.shouldAllowFullScreenSwipeBackForKey(currentNavigation3Key),
                     onBack = { performSystemBackAction() },
                     onInterceptVideoBack = { interceptVideoBackForPlaybackHandoff() },
                     onPrepareVideoCardGesture = {
@@ -6102,7 +6116,7 @@ fun AppNavigation(
                                 layout(constraints.maxWidth, placeable.height) {
                                     if (feedPaneVisible) placeable.placeRelative(0, 0)
                                 }
-                            } else Modifier,
+                            }.clipToBounds() else Modifier,
                         )
                         .companionFeedPaneMotion(
                             motionState = companionPaneMotionState,
@@ -6172,6 +6186,7 @@ fun AppNavigation(
                                     }
                                 }
                             }
+                            .clipToBounds()
                             .companionVideoPaneMotion(
                                 motionState = companionPaneMotionState,
                                 layoutDirection = windowLayoutDirection,
@@ -7042,6 +7057,13 @@ private fun rememberDynamicUnreadDisplay(
     val dynamicUnreadWorkActive = currentNavigation3Key == BiliPaiNavKey.MainHost &&
         !isInPipMode && hostWindowFocused && dynamicBadgeIdentity.mid != null &&
         navigationWindowLifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    LaunchedEffect(dynamicBadgeIdentity) {
+        com.android.purebilibili.data.repository.DynamicRepository.unreadClearedSignal.collect { clearedIdentity ->
+            if (clearedIdentity == dynamicBadgeIdentity) {
+                dynamicUnreadCount = 0
+            }
+        }
+    }
     LaunchedEffect(dynamicBadgeIdentity, dynamicUnreadPollingEnabled, dynamicUnreadWorkActive) {
         if (!dynamicUnreadPollingEnabled) {
             dynamicUnreadCount = 0
@@ -7161,7 +7183,12 @@ private fun rememberAppNavigationWallpaperState(
 ): AppNavigationWallpaperState {
     val homeWallpaperSelection by remember(context) { SettingsManager.getHomeWallpaperSelection(context) }
         .collectAsStateWithLifecycle(initialValue = HomeWallpaperSelection())
-    val configuredHomeWallpaperUri = homeWallpaperSelection.uri
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val isLightBackground = remember(backgroundColor) { backgroundColor.luminance() > 0.5f }
+    val effectiveHomeWallpaperSelection = remember(homeWallpaperSelection, isLightBackground) {
+        homeWallpaperSelection.resolveForTheme(isDarkTheme = !isLightBackground)
+    }
+    val configuredHomeWallpaperUri = effectiveHomeWallpaperSelection.uri
     val wallpaperPlaybackCoordinator = remember { WallpaperPlaybackCoordinator() }
     val splashWallpaperUri by remember(context) { SettingsManager.getSplashWallpaperUri(context) }
         .collectAsStateWithLifecycle(initialValue = "")
@@ -7171,10 +7198,9 @@ private fun rememberAppNavigationWallpaperState(
             splashWallpaperUri = splashWallpaperUri,
         )
     }
-    val backgroundColor = MaterialTheme.colorScheme.background
     val wallpaperIsStatic = com.android.purebilibili.core.ui.wallpaper.rememberIsStaticWallpaper(globalHomeWallpaperUri)
-    val wallpaperTransform = if (isTablet) homeWallpaperSelection.tabletTransform
-        else homeWallpaperSelection.mobileTransform
+    val wallpaperTransform = if (isTablet) effectiveHomeWallpaperSelection.tabletTransform
+        else effectiveHomeWallpaperSelection.mobileTransform
     val wallpaperEffectsEnabled = effectiveHomeSettings.homeWallpaperEffectMode !=
         com.android.purebilibili.core.store.HomeWallpaperEffectMode.OFF
     val includeBlurredWallpaperViewport =
@@ -7202,7 +7228,6 @@ private fun rememberAppNavigationWallpaperState(
         deferGlobalWallpaperPalette = deferGlobalWallpaperPalette,
         foregroundSettling = foregroundSettling,
     )
-    val isLightBackground = remember(backgroundColor) { backgroundColor.luminance() > 0.5f }
     val globalWallpaperDataSaverMode by remember(context) {
         SettingsManager.getDataSaverMode(context)
     }.collectAsStateWithLifecycle(initialValue = SettingsManager.DataSaverMode.OFF)
@@ -7215,7 +7240,7 @@ private fun rememberAppNavigationWallpaperState(
         }
     }
     return AppNavigationWallpaperState(
-        homeWallpaperSelection = homeWallpaperSelection,
+        homeWallpaperSelection = effectiveHomeWallpaperSelection,
         configuredHomeWallpaperUri = configuredHomeWallpaperUri,
         wallpaperPlaybackCoordinator = wallpaperPlaybackCoordinator,
         splashWallpaperUri = splashWallpaperUri,

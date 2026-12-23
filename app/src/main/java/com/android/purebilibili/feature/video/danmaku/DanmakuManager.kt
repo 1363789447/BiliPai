@@ -2742,6 +2742,9 @@ class DanmakuManager private constructor(
         val generation = loadGeneration
         maskFetchJob = scope.launch {
             val playerInfo = VideoRepository.getPlayerInfo(bvid, cid).getOrElse {
+                if (shouldApplyDanmakuLoadResult(cid, generation, cachedCid, loadGeneration)) {
+                    maskFetchJob = null
+                }
                 if (showStatus) showMaskStatusToast(context.getString(R.string.w10b_smart_mask_info_fail))
                 return@launch
             }
@@ -2758,6 +2761,7 @@ class DanmakuManager private constructor(
             }
             if (!shouldApplyDanmakuLoadResult(cid, generation, cachedCid, loadGeneration)) return@launch
             if (bytes == null || index.isEmpty()) {
+                maskFetchJob = null
                 if (showStatus) showMaskStatusToast(context.getString(R.string.w10b_smart_mask_load_fail))
                 return@launch
             }
@@ -3383,6 +3387,13 @@ class DanmakuManager private constructor(
         val view = danmakuView ?: return null
         val listener = danmakuClickListener ?: return null
         if (source == null || !source.isAttached || !view.isShown || !isRenderingEnabled) return null
+        // captureClick runs synchronously on the input thread. Dense long-video windows can
+        // contain tens of thousands of items, making a single tap scan exceed the ANR budget.
+        // Playback and ordinary player gestures remain available when click hit testing is
+        // skipped for that pathological window.
+        val visibleItemCount = (cachedDanmakuList?.size ?: 0) +
+            _advancedDanmakuFlow.value.size + _basDanmakuFlow.value.size
+        if (!shouldPerformDanmakuClickHitTest(visibleItemCount)) return null
         // 优先在同棵 Compose 布局树内做相对坐标转换，避免横屏沉浸切换期间
         // AndroidComposeView 缓存的窗口偏移与 View.getLocationInWindow 短暂失步。
         val targetCoordinates = viewCoordinates[view]?.takeIf { it.isAttached }

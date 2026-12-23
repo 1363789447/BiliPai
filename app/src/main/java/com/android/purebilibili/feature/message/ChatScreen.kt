@@ -264,6 +264,21 @@ fun ChatScreen(
     }
 
     LaunchedEffect(uiState.reportSuccessVersion) { if (uiState.reportSuccessVersion > 0) reportMessage = null }
+    val chatDensity = androidx.compose.ui.platform.LocalDensity.current
+    val chatImeInsets = WindowInsets.ime
+    val chatImeVisible by remember(chatDensity, chatImeInsets) {
+        derivedStateOf { chatImeInsets.getBottom(chatDensity) > 0 }
+    }
+    com.android.purebilibili.navigation3.SuppressPageFreeDragReturn(
+        showSettings ||
+            showEmotes ||
+            chatImeVisible ||
+            previewImage != null ||
+            actionMessage != null ||
+            reportMessage != null ||
+            showInterceptConfirm ||
+            showBlockConfirm
+    )
     if (showSettings && sessionType == 1) {
         ChatSettingsScreen(talkerId, userName, uiState, viewModel, onBack = { showSettings = false }, onOpenLink = onOpenBilibiliLink)
         return
@@ -817,6 +832,10 @@ private fun ChatWallpaperHost(
         .collectAsStateWithLifecycle(initialValue = "")
     val wallpaperEffectMode by SettingsManager.getHomeWallpaperEffectMode(context)
         .collectAsStateWithLifecycle(initialValue = HomeWallpaperEffectMode.SOFT_BLUR)
+    val wallpaperCustomBlurDp by SettingsManager.getHomeWallpaperCustomBlurDp(context)
+        .collectAsStateWithLifecycle(initialValue = com.android.purebilibili.core.store.UNSET_HOME_WALLPAPER_BLUR_DP)
+    val wallpaperDimPercent by SettingsManager.getHomeWallpaperDimPercent(context)
+        .collectAsStateWithLifecycle(initialValue = com.android.purebilibili.core.store.UNSET_HOME_WALLPAPER_DIM_PERCENT)
     val wallpaperUri = remember(configuredHomeWallpaperUri, splashWallpaperUri) {
         resolveHomeWallpaperUri(
             homeWallpaperUri = configuredHomeWallpaperUri,
@@ -833,6 +852,8 @@ private fun ChatWallpaperHost(
     val wallpaperAppearance = remember(
         wallpaperUri,
         wallpaperEffectMode,
+        wallpaperCustomBlurDp,
+        wallpaperDimPercent,
         wallpaperAllowed,
         isLightBackground,
         isDataSaverActive,
@@ -842,6 +863,8 @@ private fun ChatWallpaperHost(
             effectMode = wallpaperEffectMode,
             isDarkTheme = !isLightBackground,
             isDataSaverActive = isDataSaverActive,
+            customBlurRadiusDp = wallpaperCustomBlurDp,
+            customDimPercent = wallpaperDimPercent,
         )
     }
     val wallpaperVisible = wallpaperAppearance.visible && wallpaperUri.isNotBlank()

@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import com.android.purebilibili.core.ui.components.AppButton
@@ -472,6 +473,10 @@ fun PortraitVideoPager(
         initialValue = SettingsManager.getCurrentVerticalVideoRatio()
     )
     val latestVerticalVideoRatio by rememberUpdatedState(portraitVerticalVideoRatio)
+    val collectionSwipeSwitchEnabled by remember(context) {
+        SettingsManager.getCollectionSwipeSwitchEnabled(context)
+    }.collectAsStateWithLifecycle(initialValue = true)
+    val latestCollectionSwipeSwitchEnabled by rememberUpdatedState(collectionSwipeSwitchEnabled)
     val danmakuManager = rememberIsolatedDanmakuManager(
         sessionKey = "portrait_danmaku_$initialBvid"
     )
@@ -702,6 +707,11 @@ fun PortraitVideoPager(
     var emptyExternalRecommendationBatches by remember(initialInfo.bvid) { mutableIntStateOf(0) }
     var lastLoadedCollectionInfo by remember(initialInfo.bvid) {
         mutableStateOf<ViewInfo?>(null)
+    }
+    val activatedCollectionSeasonIds = remember(initialInfo.bvid) {
+        mutableSetOf<Long>().apply {
+            initialInfo.ugc_season?.id?.takeIf { it > 0L }?.let(::add)
+        }
     }
 
     LaunchedEffect(
@@ -1026,6 +1036,11 @@ fun PortraitVideoPager(
         isLifecycleResumed = canPlayInVisibleWindow,
         continueInBackgroundAudio = continueInBackgroundAudio
     )
+    com.android.purebilibili.feature.video.screen.VideoDetailKeepScreenOnEffect(
+        window = activity?.window,
+        player = exoPlayer,
+        enabled = isActive && canPlayInVisibleWindow && !portraitAudioOnly,
+    )
     fun publishPortraitPlaybackMetadata(info: ViewInfo, cid: Long, cover: String) {
         playbackManager.updatePagePlaybackMetadata(
             expectedPlayer = exoPlayer,
@@ -1156,6 +1171,7 @@ fun PortraitVideoPager(
     }
 
     fun jumpToPortraitPageForVideo(targetBvid: String, targetCid: Long, collectionContext: UgcSeason?) {
+        collectionContext?.id?.takeIf { it > 0L }?.let { activatedCollectionSeasonIds += it }
         val targetPage = resolvePortraitTargetPage(targetBvid, targetCid, collectionContext, pagerState.currentPage)
             ?: return
         scope.launch { pagerState.animateScrollToPage(targetPage) }
@@ -1483,9 +1499,10 @@ fun PortraitVideoPager(
                         requestedPlaybackSnapshot = requestedPlaybackSnapshot?.copy(cid = resolvedCid)
                         onPlaybackIdentityChange(bvid, resolvedCid, info.pic.ifBlank { targetCover })
 
-                        // Keep only parts of the same multi-P video adjacent. UGC season episodes
-                        // must not replace the diverse recommendation stream during normal swiping.
-                        val currentPageIndex = pageItems.indexOfFirst { candidate ->
+                        // Inject previous & follow-up multi-P / UGC season items around the current page
+                        // when collection swipe switching is enabled; swiping past the last item
+                        // naturally continues into the recommendation stream.
+                        var currentPageIndex = pageItems.indexOfFirst { candidate ->
                             val identity = resolvePortraitPagePlaybackIdentity(candidate)
                             identity?.bvid == bvid &&
                                 (requestedCid <= 0L || identity.cid == requestedCid || identity.cid <= 0L)
@@ -1497,32 +1514,56 @@ fun PortraitVideoPager(
                                 loaded = info
                             )
                         }
-                        val followUps = resolvePortraitCollectionFollowUps(
-                            info = info,
-                            currentCid = resolvedCid,
-                            onlyVertical = latestOnlyVerticalRecommendations,
-                            minVerticalRatio = latestVerticalVideoRatio,
+                        val effectiveSeason = info.ugc_season
+                            ?: (pageItems.getOrNull(currentPageIndex) as? ViewInfo)?.ugc_season
+                        val infoWithSeason = if (info.ugc_season != null) info else info.copy(
+                            ugc_season = effectiveSeason,
                         )
-                        val injectItems = resolvePortraitCollectionInjectionPlan(
+                        val includeSeason = shouldExpandPortraitSeasonQueue(
+                            currentBvid = bvid,
+                            initialEntryBvid = initialInfo.bvid,
+                            seasonId = effectiveSeason?.id,
+                            activatedSeasonIds = activatedCollectionSeasonIds,
+                        )
+                        if (includeSeason) {
+                            effectiveSeason?.id?.takeIf { it > 0L }?.let { activatedCollectionSeasonIds += it }
+                        }
+                        val seasonReversed = if (latestCollectionSwipeSwitchEnabled && includeSeason && effectiveSeason != null) {
+                            SettingsManager.getCollectionSortMode(
+                                context,
+                                com.android.purebilibili.feature.video.ui.components.resolveCollectionSubscriptionId(effectiveSeason),
+                            ).first() == com.android.purebilibili.feature.video.ui.components.CollectionSortMode.DESCENDING
+                        } else {
+                            false
+                        }
+                        val neighbors = resolvePortraitCollectionNeighbors(
+                            info = infoWithSeason,
+                            currentCid = resolvedCid,
+                            enabled = latestCollectionSwipeSwitchEnabled,
+                            reverseSeason = seasonReversed,
+                            includeSeason = includeSeason,
+                        )
+                        val injectionPlan = resolvePortraitCollectionBidirectionalInjectionPlan(
                             pageItems = pageItems.toList(),
                             currentPage = currentPageIndex,
-                            followUps = followUps
+                            neighbors = neighbors,
                         )
-                        if (injectItems.isNotEmpty()) {
-                            val insertAt = (currentPageIndex + 1).coerceIn(0, pageItems.size)
-                            insertPortraitPageItems(insertAt, injectItems)
-                            recommendationItems.addAll(
-                                0,
-                                injectItems.filter { item ->
-                                    recommendationItems.none { existing ->
-                                        existing.bvid == item.bvid && existing.cid == item.cid
-                                    }
-                                }
-                            )
+                        if (injectionPlan.previous.isNotEmpty() &&
+                            !pagerState.isScrollInProgress &&
+                            pagerState.currentPage == currentPageIndex
+                        ) {
+                            val prependAt = currentPageIndex.coerceIn(0, pageItems.size)
+                            insertPortraitPageItems(prependAt, injectionPlan.previous)
+                            currentPageIndex += injectionPlan.previous.size
+                            if (pagerState.currentPage != currentPageIndex) {
+                                pagerState.scrollToPage(currentPageIndex)
+                            }
                         }
-                        lastLoadedCollectionInfo = if (info.ugc_season != null) info else info.copy(
-                            ugc_season = (pageItems.getOrNull(currentPageIndex) as? ViewInfo)?.ugc_season,
-                        )
+                        if (injectionPlan.followUps.isNotEmpty()) {
+                            val insertAt = (currentPageIndex + 1).coerceIn(0, pageItems.size)
+                            insertPortraitPageItems(insertAt, injectionPlan.followUps)
+                        }
+                        lastLoadedCollectionInfo = infoWithSeason
 
                         // A pause while the address request was in flight supersedes its original autoplay.
                         val shouldPlay = canPlayPortraitNow() &&
@@ -2430,6 +2471,9 @@ private fun PortraitPagerPlayerLifecycleEffects(
                     flushPortraitHistory()
                     val canContinue = playbackManager.player === exoPlayer &&
                         playbackManager.shouldContinueBackgroundAudio()
+                    if (canContinue && (exoPlayer.isPlaying || exoPlayer.playWhenReady)) {
+                        playbackManager.refreshMediaSessionBinding()
+                    }
                     onVisibilityLifecycleChange(false, canContinue)
                     if (!canContinue) {
                         capturePortraitInactivitySnapshot()
@@ -3567,6 +3611,7 @@ private fun VideoPageItem(
     var longPressStartX by remember(bvid) { mutableFloatStateOf(0f) }
     var longPressStartY by remember(bvid) { mutableFloatStateOf(0f) }
     var longPressStartedAt by remember(bvid) { mutableLongStateOf(0L) }
+    var longPressLockedAtGestureStart by remember(bvid) { mutableStateOf(false) }
     var longPressSlideAccumulatedX by remember(bvid) { mutableFloatStateOf(0f) }
     var longPressSlideAccumulatedY by remember(bvid) { mutableFloatStateOf(0f) }
     val longPressSlideSession = remember(bvid) {
@@ -3750,7 +3795,6 @@ private fun VideoPageItem(
     }
     val portraitAmbient = com.android.purebilibili.feature.video.ambient.rememberStandaloneAmbientPresentation(
         glassFrame = portraitGlassFrame,
-        glassFeedbackVisible = glassFeedbackVisible,
         player = exoPlayer,
         playerView = playerViewRef,
         identity = bvid to snapshotCid,
@@ -3799,6 +3843,7 @@ private fun VideoPageItem(
                 longPressStartX = startOffset.x
                 longPressStartY = startOffset.y
                 longPressStartedAt = nowMs
+                longPressLockedAtGestureStart = longPressSpeedLocked
                 longPressSlideAccumulatedX = 0f
                 longPressSlideAccumulatedY = 0f
                 if (!longPressSpeedLocked) {
@@ -3868,6 +3913,7 @@ private fun VideoPageItem(
                             .shouldUnlockLockedLongPressSpeedFromRightDownDrag(
                                 longPressSpeedLocked = longPressSpeedLocked,
                                 isLongPressing = isLongPressing,
+                                lockedAtGestureStart = longPressLockedAtGestureStart,
                                 startX = longPressStartX,
                                 startY = longPressStartY,
                                 currentY = position.y,
@@ -4243,6 +4289,7 @@ private fun VideoPageItem(
         // Wait for persisted surface settings while retaining format-aware HDR selection.
         val preferTexture = com.android.purebilibili.feature.video.ui.section.shouldUsePlayerPageTexture(
             hdr = surfaceHdrRequired,
+            glassSupported = portraitGlassSupported,
             existingTextureRequest = shouldUseTextureSurfaceForFlip(
                 isFlippedHorizontal = portraitFlippedHorizontal && !surfaceHdrRequired,
                 isFlippedVertical = portraitFlippedVertical && !surfaceHdrRequired,

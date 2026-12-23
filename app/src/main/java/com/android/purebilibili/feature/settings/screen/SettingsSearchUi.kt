@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.liquidglass.primitives.GlassCapsuleShape
 import android.os.Build
 
 import com.android.purebilibili.core.ui.AppContentColors
@@ -103,9 +104,10 @@ internal fun SettingsHomeSearchEntry(
 ) {
     val visualSpec = resolveSettingsVisualSpec()
     val placeholder = stringResource(R.string.settings_search_placeholder)
+    val entryShape = if (LocalAppThemeConfig.current.liquidGlassEnabled) GlassCapsuleShape else CircleShape
     SettingsNavigationContainerOrigin(
         target = BiliPaiNavKey.SettingsSearch,
-        shape = CircleShape,
+        shape = entryShape,
         onClick = onClick,
     ) { sourceModifier, open ->
         Box(modifier = modifier.padding(horizontal = visualSpec.screenHorizontalPadding).then(sourceModifier)) {
@@ -118,7 +120,7 @@ internal fun SettingsHomeSearchEntry(
                 return@Box
             }
             BottomBarMatchedReusableLiquidDock(
-                shape = CircleShape,
+                shape = entryShape,
                 backdrop = settingsSearchBackdrop(contentBackdrop),
                 reuseEnabled = true,
                 elasticFeedbackEnabled = true,
@@ -133,7 +135,7 @@ internal fun SettingsHomeSearchEntry(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppChromeSizeTokens.LiquidSearchFieldHeightDp.dp)
-                        .clip(CircleShape)
+                        .clip(entryShape)
                         .clickable(onClick = open)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -236,24 +238,15 @@ internal fun resolveSettingsSearchResultTextLayout(
 }
 
 @Composable
-internal fun SettingsSearchResultRow(
+internal fun rememberSettingsSearchCurrentValue(
     result: SettingsSearchResult,
     settingsState: SettingsUiState,
-    query: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
+): String {
     val context = LocalContext.current
-    val titleResId = settingsSearchResultTitleResource(result.settingId)
-    val localizedTitle = if (titleResId != null) {
-        stringResource(titleResId)
-    } else {
-        settingItemTitleOrNull(result.settingId, context) ?: result.title
-    }
-    val summaryResId = settingsSearchResultSummaryResource(result.settingId)
-    val localizedSummary = if (summaryResId != null) stringResource(summaryResId) else result.subtitle
     val item = settingsItemById(result.settingId)
-    val valueFlow = remember(item, context) { item?.observeValue?.invoke(context) }
+    val valueFlow = remember(item, result.settingId, context) {
+        item?.observeValue?.invoke(context) ?: legacySettingsValueFlow(context, result.settingId)
+    }
     val seedValue = when (result.settingId) {
         SETTINGS_ICON_GLYPHS_SETTING_ID -> stringResource(currentSettingsIconGlyphs().labelResId)
         "appearance.app_font_size_preset" -> stringResource(
@@ -289,6 +282,8 @@ internal fun SettingsSearchResultRow(
             )
         }
         else -> item?.readState?.invoke(settingsState)
+            ?: legacySettingsCurrentValue(result.settingId, settingsState)
+                .takeIf { it.isNotBlank() }
             ?: playbackSettingStateValue(result.settingId, settingsState)
     }
     val rawCurrentValue = if (valueFlow != null) {
@@ -297,13 +292,33 @@ internal fun SettingsSearchResultRow(
     } else {
         seedValue
     }
-    val currentValue = when (rawCurrentValue) {
+    return when (rawCurrentValue) {
         "开启" -> stringResource(R.string.pb_sub_opt_on)
         "关闭" -> stringResource(R.string.pb_sub_opt_off)
         "跟随上次" -> stringResource(R.string.pb_follow_last)
         "自动" -> stringResource(R.string.pb_ambient_power_auto)
         else -> rawCurrentValue
     }
+}
+
+@Composable
+internal fun SettingsSearchResultRow(
+    result: SettingsSearchResult,
+    settingsState: SettingsUiState,
+    query: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val titleResId = settingsSearchResultTitleResource(result.settingId)
+    val localizedTitle = if (titleResId != null) {
+        stringResource(titleResId)
+    } else {
+        settingItemTitleOrNull(result.settingId, context) ?: result.title
+    }
+    val summaryResId = settingsSearchResultSummaryResource(result.settingId)
+    val localizedSummary = if (summaryResId != null) stringResource(summaryResId) else result.subtitle
+    val currentValue = rememberSettingsSearchCurrentValue(result, settingsState)
     val localizedPath = remember(result.path, context) {
         localizeSettingsSearchPath(result.path, context)
     }

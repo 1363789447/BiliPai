@@ -7,7 +7,6 @@ import androidx.compose.ui.res.stringResource
 import com.android.purebilibili.R
 import com.android.purebilibili.core.ui.transition.NavigationReturnLandingStyle
 import com.android.purebilibili.core.ui.common.copyPlainTextToClipboard
-import com.android.purebilibili.core.ui.components.VideoStatusBadges
 import com.android.purebilibili.core.ui.AppContentColors
 import com.android.purebilibili.core.ui.ClientAiSummaryIcon
 import com.android.purebilibili.core.ui.rememberAppDownloadIcon
@@ -112,7 +111,7 @@ import com.android.purebilibili.core.ui.transition.VideoCardSourceLayout
 import com.android.purebilibili.data.model.VideoCardStatsTexts
 import com.android.purebilibili.data.model.resolveVideoCardStatsTexts
 import com.android.purebilibili.data.model.response.VideoItem
-import com.android.purebilibili.feature.plugin.rememberSponsorFeedBadgeLabel
+import com.android.purebilibili.feature.plugin.FeedVideoStatusBadges
 import com.android.purebilibili.data.repository.VideoRepository
 import com.android.purebilibili.core.theme.BiliPink
 import com.android.purebilibili.core.store.HomeCardBadgeEffectMode
@@ -146,6 +145,8 @@ import com.android.purebilibili.feature.home.LocalHomeWallpaperViewport
 import com.android.purebilibili.feature.home.LocalHomeWallpaperCoordinates
 import com.android.purebilibili.feature.home.HomeCoverRequestSpec
 import com.android.purebilibili.feature.home.resolveHomeCoverImageSource
+import com.android.purebilibili.feature.home.rememberOfficial43CoverState
+import com.android.purebilibili.feature.home.withOfficial43CoverState
 import com.android.purebilibili.core.ui.ContainerLevel
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -833,6 +834,8 @@ internal fun ElegantVideoCard(
 
     val coverContentScale = resolveHomeFeedCoverContentScale(styleConfig.coverAspectRatio)
     val useLowQualityCover = styleConfig.isDataSaverActive && styleConfig.preferLowQualityCover
+    val official43State = rememberOfficial43CoverState(video, styleConfig.coverRequestSpec)
+    val coverVideo = video.withOfficial43CoverState(official43State)
     val coverCacheKey: String
     val coverUrl: String
     val premiumBadgeLabel: String?
@@ -843,7 +846,8 @@ internal fun ElegantVideoCard(
         video.id,
         video.cid,
         video.title,
-        video.pic,
+        coverVideo.pic,
+        coverVideo.pic43,
         video.rights,
         video.isChargingArc,
         video.isUpowerExclusive,
@@ -854,7 +858,7 @@ internal fun ElegantVideoCard(
         styleConfig.coverRequestSpec,
     ) {
         val source = resolveHomeCoverImageSource(
-            video = video,
+            video = coverVideo,
             useLowQualityCover = useLowQualityCover,
             requestSpec = styleConfig.coverRequestSpec,
             coverAspectRatio = styleConfig.coverAspectRatio,
@@ -2692,14 +2696,9 @@ internal fun VideoCardStatusBadges(
     premiumBadgeLabel: String?,
     modifier: Modifier,
 ) {
-    val sponsorStatusLabel = rememberSponsorFeedBadgeLabel(video.bvid)
-    val statusLabels = video.statusLabels
-    val videoStatusLabels = remember(statusLabels, sponsorStatusLabel, premiumBadgeLabel) {
-        (if (sponsorStatusLabel == null) statusLabels else statusLabels + sponsorStatusLabel)
-            .ifEmpty { listOfNotNull(premiumBadgeLabel) }
-    }
-    VideoStatusBadges(
-        labels = videoStatusLabels,
+    FeedVideoStatusBadges(
+        bvid = video.bvid.ifBlank { video.aid.takeIf { it > 0L }?.let { "av$it" }.orEmpty() },
+        labels = video.statusLabels.ifEmpty { listOfNotNull(premiumBadgeLabel) },
         modifier = modifier,
     )
 }

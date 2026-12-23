@@ -8,7 +8,7 @@
 
 [简体中文](README.md) · [English](README_EN.md)
 
-<img src="https://img.shields.io/badge/Source-0.14.5--personal.1%20%28687%29-007AFF?style=flat-square" alt="Source 0.14.5-personal.1 (687)" />
+<img src="https://img.shields.io/badge/Source-0.15.1--personal.1%20%28694%29-007AFF?style=flat-square" alt="Source 0.15.1-personal.1 (694)" />
 <img src="https://img.shields.io/badge/Android-8.0%2B-34C759?style=flat-square" alt="Android 8.0+" />
 <img src="https://img.shields.io/badge/License-GPLv3-FF3B30?style=flat-square" alt="GPLv3" />
 
@@ -72,15 +72,20 @@ This fork does not use the upstream Telegram release channel. Only install packa
 Built-in plugins include sponsor skipping, ad filtering, Anime4K, danmaku, eye care and casting. Extension formats include:
 
 - JSON / `.bp` rules: import by URL for content filtering and danmaku processing.
-- `.bpx.js` / `.bpx.json` extensions (BPX v2): run in an isolated QuickJS process with fine-grained permissions across multiple host slots.
+- `.bpx.js` / `.bpx.json` extensions (BPX v2): run in an isolated QuickJS process (no login cookies, exact domain allowlist, automatic circuit breaker) with fine-grained permissions across multiple host slots; P1 capabilities add declarative panels (`form`, `list`, `imageCard`, multi-level pages), `channel.feed`, `search.source` and `player.control`, plus a debug panel with execution/log views; installable via signed registries, local files, local `.zip` sticker packs or pasted source / preview links.
 - `.bilipai.js` plugins: add content sources inside a QuickJS sandbox.
 - `.bpskin` skin packs: import backgrounds, colours and selected motion assets without executing code.
 
-**The default online plugin marketplace has been removed.** Plugin Center now only contains bundled sample extensions and `registry.json` sources that you add yourself. This fork never automatically queries or receives updates from the upstream plugin marketplace. Review source code and permissions before importing third-party extensions. In-repo references: [extension development guide](docs/PLUGIN_DEVELOPMENT.md), [cookbook](plugins/bpx-cookbook/), [community registry template](plugins/community-registry/README.md) and [legacy JS plugin examples](examples/plugins/README.md).
+**The default online plugin marketplace has been removed.** Plugin Center now only contains bundled sample extensions and `registry.json` sources that you add yourself. This fork never automatically queries or receives updates from the upstream plugin marketplace. Subscription content is cached locally so it stays viewable offline and after restarts (every source goes through the same TOFU key pinning and signature checks). Review source code and permissions before importing third-party extensions. In-repo references: [extension development guide](docs-site/reference/spec.md), [cookbook](plugins/bpx-cookbook/), [community registry template](plugins/community-registry/README.md) and [legacy JS plugin generator](plugins/tools/create-plugin.js).
 
 ## Recent changes
 
-The first personal build, `0.14.5-personal.1` (687), is based on upstream 0.14.5 (686) and only decouples/renames the app and adds its own build pipeline; core functionality is unchanged. See [FORK_NOTES.md](FORK_NOTES.md) for details. Upstream release notes through 0.14.5 remain in [CHANGELOG.md](CHANGELOG.md).
+This fork has been synced to upstream `0.15.1` (693); the personal version is `0.15.1-personal.1` (694) and keeps all decoupling and renaming changes.
+
+- Upstream 0.14.6: BPX v2 P1/P2 plugin capabilities and registry caching; danmaku density, intro/related reading positions and comment layout switching; search box clear-button alignment; annual report invite as a bottom bar.
+- Upstream 0.14.7–0.15.1: built-in AI settings assistant and offline settings lookup, dual-engine comment filtering with on-demand downloads, official haptic track playback, global free-drag back gesture, unified liquid-glass contour and materials, live-area keyword blocking, dark wallpaper with blur/dim sliders, playback mute control, 4:3 covers via aid `cover43`, danmaku window object release fixes and more.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full history and [FORK_NOTES.md](FORK_NOTES.md) for fork-specific changes and maintenance notes.
 
 ## Build
 
@@ -134,6 +139,6 @@ This is an unofficial client and is not affiliated with BiliBili. Content belong
 
 <div align="center">
 
-<sub>Source version 0.14.5-personal.1 (687) · BiliPai Personal · Based on [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · Maintained by [1363789447](https://github.com/1363789447)</sub>
+<sub>Source version 0.15.1-personal.1 (694) · BiliPai Personal · Based on [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · Maintained by [1363789447](https://github.com/1363789447)</sub>
 
 </div>

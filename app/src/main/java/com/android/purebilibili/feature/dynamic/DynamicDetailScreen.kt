@@ -87,6 +87,7 @@ import com.android.purebilibili.feature.dynamic.components.DynamicCardPresentati
 import com.android.purebilibili.feature.dynamic.components.DynamicManageAction
 import com.android.purebilibili.feature.dynamic.components.dispatchDynamicManageAction
 import com.android.purebilibili.feature.dynamic.components.DynamicPublishComposer
+import com.android.purebilibili.feature.dynamic.components.DynamicDetailImageLayoutIconTransition
 import com.android.purebilibili.feature.dynamic.components.shouldShowDynamicDetailImageLayoutToggle
 import com.android.purebilibili.feature.dynamic.components.toggleDynamicDetailImageLayout
 import com.android.purebilibili.feature.dynamic.components.resolveDynamicReportReasons
@@ -323,10 +324,12 @@ fun DynamicDetailScreen(
     var previewInitialIndex by remember { mutableIntStateOf(0) }
     var previewSourceRect by remember { mutableStateOf<ImagePreviewSourceAnchor?>(null) }
     var previewTextContent by remember { mutableStateOf<ImagePreviewTextContent?>(null) }
+    val dynamicOverlayActive = subReplyState.visible || showImagePreview || showRepostDialog != null ||
+        pendingReport != null || editingAction != null || pendingMessageShare != null || reactionItem != null
+    com.android.purebilibili.navigation3.SuppressPageFreeDragReturn(dynamicOverlayActive)
     StatusBarScrollableContent(
         activeCommentListState,
-        enabled = !subReplyState.visible && !showImagePreview && showRepostDialog == null &&
-            pendingReport == null && editingAction == null && pendingMessageShare == null && reactionItem == null,
+        enabled = !dynamicOverlayActive,
     )
     LaunchedEffect(commentsRefreshError) {
         commentsRefreshError?.let { message ->
@@ -372,16 +375,23 @@ fun DynamicDetailScreen(
                                 detailImageLayoutOverrideName = nextImageLayout.name
                             }
                         ) {
-                            AppIcon(
-                                imageVector = if (effectiveDetailImageLayout ==
-                                    SettingsManager.DynamicDetailImageLayout.EXPANDED
-                                ) {
-                                    rememberAppGridLayoutIcon()
-                                } else {
-                                    rememberAppListLayoutIcon()
-                                },
-                                contentDescription = stringResource(R.string.w11_switch_img_layout_cd_fmt, effectiveDetailImageLayout.label),
-                            )
+                            DynamicDetailImageLayoutIconTransition(
+                                layout = effectiveDetailImageLayout,
+                            ) { targetLayout ->
+                                AppIcon(
+                                    imageVector = if (targetLayout ==
+                                        SettingsManager.DynamicDetailImageLayout.EXPANDED
+                                    ) {
+                                        rememberAppGridLayoutIcon()
+                                    } else {
+                                        rememberAppListLayoutIcon()
+                                    },
+                                    contentDescription = stringResource(
+                                        R.string.w11_switch_img_layout_cd_fmt,
+                                        targetLayout.label,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.android.purebilibili.feature.settings
 
+import com.android.purebilibili.core.ui.liquidglass.primitives.GlassCapsuleShape
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
@@ -686,10 +687,14 @@ internal fun AboutDeveloperAvatar(
                 .size(sizePx)
                 .build()
         }
+        val loadingAllowed =
+            com.android.purebilibili.core.ui.components.LocalPageImageLoadingAllowed.current &&
+                LocalChromeBackdropRecordingAllowed.current
         PageAwareAsyncImage(
             model = request,
             contentDescription = stringResource(R.string.w16b_dev_avatar_a11y_fmt, developer.name),
             contentScale = ContentScale.Crop,
+            loadingAllowed = loadingAllowed,
             modifier = modifier,
         )
     } ?: developer.avatarResId?.let { avatarResId ->
@@ -1224,16 +1229,17 @@ private fun Modifier.honeycombHudPillSurface(
     backdrop: Backdrop? = null,
 ): Modifier {
     val dark = isAppInDarkTheme()
+    val glassActive = LocalAppThemeConfig.current.liquidGlassEnabled && !isLowBlurBudgetForced()
+    val contour = if (backdrop != null || glassActive) GlassCapsuleShape else CircleShape
     if (backdrop != null) {
         return appGlassDrawerSurface(
             backdrop = backdrop,
-            shape = CircleShape,
+            shape = contour,
             darkTheme = dark,
             tuning = LocalLiquidGlassRenderConfig.current.tuning,
             forceLowBlurBudget = false,
-        ).clip(CircleShape)
+        ).clip(contour)
     }
-    val glassActive = LocalAppThemeConfig.current.liquidGlassEnabled && !isLowBlurBudgetForced()
     val fallbackSurface = AppSurfaceTokens.surfaceContainerHigh().copy(
         alpha = if (hazeReady) {
             if (dark) 0.56f else 0.72f
@@ -1250,17 +1256,17 @@ private fun Modifier.honeycombHudPillSurface(
         Modifier.unifiedBlur(
             hazeState = hazeState,
             enabled = true,
-            shape = CircleShape,
+            shape = contour,
             surfaceType = BlurSurfaceType.GENERIC,
         )
     } else {
         Modifier
     }
     return this
-        .clip(CircleShape)
+        .clip(contour)
         .then(blurModifier)
         .background(fallbackSurface)
-        .border(width = 0.8.dp, color = borderColor, shape = CircleShape)
+        .border(width = 0.8.dp, color = borderColor, shape = contour)
 }
 
 @Composable

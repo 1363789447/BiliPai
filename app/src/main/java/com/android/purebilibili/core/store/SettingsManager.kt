@@ -109,7 +109,10 @@ import com.android.purebilibili.R
 import com.android.purebilibili.core.util.localizedString
 
 // 声明 DataStore 扩展属性
-internal val Context.settingsDataStore by preferencesDataStore(name = "settings_prefs")
+internal val Context.settingsDataStore by preferencesDataStore(
+    name = "settings_prefs",
+    produceMigrations = { listOf(LegacyAssistantPreferences) },
+)
 
 object SettingsManager {
     const val DEFAULT_AUTO_CACHE_CLEAR_THRESHOLD_GB = 5
@@ -168,6 +171,7 @@ object SettingsManager {
     internal val KEY_LIQUID_GLASS_SCENES_DISABLED = intPreferencesKey("liquid_glass_scenes_disabled")
     internal val KEY_HAPTIC_SCENES_DISABLED = intPreferencesKey("haptic_scenes_disabled")
     internal val KEY_HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
+    internal val KEY_OFFICIAL_VIBRATION_TRACK_ENABLED = booleanPreferencesKey("official_vibration_track_enabled")
     internal val KEY_HAPTIC_TEXTURE = stringPreferencesKey("haptic_texture")
     internal val KEY_GLOBAL_TEXT_TAP_COPY_ENABLED =
         booleanPreferencesKey("global_text_tap_copy_enabled")
@@ -478,8 +482,17 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal val KEY_HOME_WALLPAPER_SCALE_TABLET = floatPreferencesKey("home_wallpaper_scale_tablet")
     internal val KEY_HOME_WALLPAPER_OFFSET_X_TABLET = floatPreferencesKey("home_wallpaper_offset_x_tablet")
     internal val KEY_HOME_WALLPAPER_OFFSET_Y_TABLET = floatPreferencesKey("home_wallpaper_offset_y_tablet")
+    internal val KEY_HOME_WALLPAPER_DARK_URI = stringPreferencesKey("home_wallpaper_dark_uri")
+    internal val KEY_HOME_WALLPAPER_DARK_SCALE_MOBILE = floatPreferencesKey("home_wallpaper_dark_scale_mobile")
+    internal val KEY_HOME_WALLPAPER_DARK_OFFSET_X_MOBILE = floatPreferencesKey("home_wallpaper_dark_offset_x_mobile")
+    internal val KEY_HOME_WALLPAPER_DARK_OFFSET_Y_MOBILE = floatPreferencesKey("home_wallpaper_dark_offset_y_mobile")
+    internal val KEY_HOME_WALLPAPER_DARK_SCALE_TABLET = floatPreferencesKey("home_wallpaper_dark_scale_tablet")
+    internal val KEY_HOME_WALLPAPER_DARK_OFFSET_X_TABLET = floatPreferencesKey("home_wallpaper_dark_offset_x_tablet")
+    internal val KEY_HOME_WALLPAPER_DARK_OFFSET_Y_TABLET = floatPreferencesKey("home_wallpaper_dark_offset_y_tablet")
     internal val KEY_HOME_WALLPAPER_EFFECT_MODE = intPreferencesKey("home_wallpaper_effect_mode")
     internal val KEY_HOME_WALLPAPER_EFFECT_SCOPE = intPreferencesKey("home_wallpaper_effect_scope")
+    internal val KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP = floatPreferencesKey("home_wallpaper_custom_blur_dp")
+    internal val KEY_HOME_WALLPAPER_DIM_PERCENT = intPreferencesKey("home_wallpaper_dim_percent")
     internal val KEY_HOME_UP_BADGES_VISIBLE = booleanPreferencesKey("home_up_badges_visible")
     internal val KEY_HOME_REFRESH_TIP_VISIBLE = booleanPreferencesKey("home_refresh_tip_visible")
     internal val KEY_REFRESH_LOCATOR_BUTTON_VISIBLE = booleanPreferencesKey("refresh_locator_button_visible")
@@ -696,7 +709,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             ),
             commonListHeaderCollapseMode = CommonListHeaderCollapseMode.fromValue(
                 preferences[KEY_COMMON_LIST_HEADER_COLLAPSE_MODE]
-                    ?: CommonListHeaderCollapseMode.SHOW_AT_TOP_ONLY.value
+                    ?: CommonListHeaderCollapseMode.SHOW_ON_REVERSE_SCROLL.value
             ),
             isHeaderCollapseEnabled = headerCollapseMode.hasAnyCollapse,
             showPgcTimeline = preferences[KEY_SHOW_PGC_TIMELINE] ?: true,
@@ -752,11 +765,17 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             homeWallpaperEffectScope = HomeWallpaperEffectScope.fromValue(
                 preferences[KEY_HOME_WALLPAPER_EFFECT_SCOPE] ?: HomeWallpaperEffectScope.DEFAULT.value
             ),
+            homeWallpaperCustomBlurDp = sanitizeHomeWallpaperCustomBlurDp(
+                preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] ?: UNSET_HOME_WALLPAPER_BLUR_DP
+            ),
+            homeWallpaperDimPercent = sanitizeHomeWallpaperDimPercent(
+                preferences[KEY_HOME_WALLPAPER_DIM_PERCENT] ?: UNSET_HOME_WALLPAPER_DIM_PERCENT
+            ),
             showHomeUpBadges = preferences[KEY_HOME_UP_BADGES_VISIBLE] ?: false,
             showHomeUpAvatars = preferences[KEY_HOME_UP_AVATARS_VISIBLE] ?: false,
             showHomePublishTime = preferences[KEY_HOME_PUBLISH_TIME_VISIBLE] ?: true,
             showFullVideoCardContent = preferences[KEY_FULL_VIDEO_CARD_CONTENT_VISIBLE] ?: false,
-            videoCardLongPressActionEnabled = preferences[KEY_VIDEO_CARD_LONG_PRESS_ACTION_ENABLED] ?: false,
+            videoCardLongPressActionEnabled = preferences[KEY_VIDEO_CARD_LONG_PRESS_ACTION_ENABLED] ?: true,
             videoCardOpenUpSpace = preferences[KEY_VIDEO_CARD_OPEN_UP_SPACE] ?: true,
             homeCardDynamicTintEnabled = preferences[KEY_HOME_CARD_DYNAMIC_TINT_ENABLED] ?: false,
             homeCardFixedBlurEnabled = preferences[KEY_HOME_CARD_FIXED_BLUR_ENABLED] ?: false,
@@ -899,7 +918,8 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             ),
             pinchZoomSnapAndBadgeEnabled = preferences[KEY_PINCH_ZOOM_SNAP_AND_BADGE_ENABLED] ?: true,
             twoFingerChapterSkipEnabled = preferences[KEY_TWO_FINGER_CHAPTER_SKIP_ENABLED] ?: true,
-            portraitSwipeDownMinimizeEnabled = preferences[KEY_PORTRAIT_SWIPE_DOWN_MINIMIZE_ENABLED] ?: true
+            portraitSwipeDownMinimizeEnabled = preferences[KEY_PORTRAIT_SWIPE_DOWN_MINIMIZE_ENABLED] ?: true,
+            collectionSwipeSwitchEnabled = preferences[KEY_COLLECTION_SWIPE_SWITCH_ENABLED] ?: true
         )
     }
 
@@ -2007,6 +2027,16 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             .edit().putBoolean("enabled", value).apply()
     }
 
+    fun getOfficialVibrationTrackEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
+        .map { preferences -> preferences[KEY_OFFICIAL_VIBRATION_TRACK_ENABLED] ?: true }
+        .distinctUntilChanged()
+
+    suspend fun setOfficialVibrationTrackEnabled(context: Context, value: Boolean) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_OFFICIAL_VIBRATION_TRACK_ENABLED] = value
+        }
+    }
+
     fun isHapticFeedbackEnabledSync(context: Context): Boolean {
         // 优先读取缓存
         return context.getSharedPreferences("haptic_cache", Context.MODE_PRIVATE)
@@ -2554,7 +2584,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         context.settingsDataStore.data.map { preferences ->
             CommonListHeaderCollapseMode.fromValue(
                 preferences[KEY_COMMON_LIST_HEADER_COLLAPSE_MODE]
-                    ?: CommonListHeaderCollapseMode.SHOW_AT_TOP_ONLY.value
+                    ?: CommonListHeaderCollapseMode.SHOW_ON_REVERSE_SCROLL.value
             )
         }.distinctUntilChanged()
 
@@ -3169,6 +3199,17 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
                     offsetX = preferences[KEY_HOME_WALLPAPER_OFFSET_X_TABLET] ?: 0f,
                     offsetY = preferences[KEY_HOME_WALLPAPER_OFFSET_Y_TABLET] ?: 0f,
                 )),
+                darkUri = preferences[KEY_HOME_WALLPAPER_DARK_URI].orEmpty(),
+                darkMobileTransform = sanitizeWallpaperTransform(WallpaperTransform(
+                    scale = preferences[KEY_HOME_WALLPAPER_DARK_SCALE_MOBILE] ?: 1f,
+                    offsetX = preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_MOBILE] ?: 0f,
+                    offsetY = preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_MOBILE] ?: 0f,
+                )),
+                darkTabletTransform = sanitizeWallpaperTransform(WallpaperTransform(
+                    scale = preferences[KEY_HOME_WALLPAPER_DARK_SCALE_TABLET] ?: 1f,
+                    offsetX = preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_TABLET] ?: 0f,
+                    offsetY = preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_TABLET] ?: 0f,
+                )),
             )
         }.distinctUntilChanged()
 
@@ -3198,6 +3239,42 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }
     }
 
+    suspend fun setHomeWallpaperDarkSelection(
+        context: Context,
+        darkUri: String,
+        mobileTransform: WallpaperTransform,
+        tabletTransform: WallpaperTransform,
+        enableOriginalIfOff: Boolean = false,
+    ) {
+        val mobile = sanitizeWallpaperTransform(mobileTransform)
+        val tablet = sanitizeWallpaperTransform(tabletTransform)
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_HOME_WALLPAPER_DARK_URI] = darkUri
+            val effectMode = preferences[KEY_HOME_WALLPAPER_EFFECT_MODE] ?: HomeWallpaperEffectMode.OFF.value
+            if (enableOriginalIfOff && effectMode == HomeWallpaperEffectMode.OFF.value) {
+                preferences[KEY_HOME_WALLPAPER_EFFECT_MODE] = HomeWallpaperEffectMode.ORIGINAL.value
+            }
+            preferences[KEY_HOME_WALLPAPER_DARK_SCALE_MOBILE] = mobile.scale
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_MOBILE] = mobile.offsetX
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_MOBILE] = mobile.offsetY
+            preferences[KEY_HOME_WALLPAPER_DARK_SCALE_TABLET] = tablet.scale
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_TABLET] = tablet.offsetX
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_TABLET] = tablet.offsetY
+        }
+    }
+
+    suspend fun clearHomeWallpaperDarkSelection(context: Context) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_HOME_WALLPAPER_DARK_URI] = ""
+            preferences[KEY_HOME_WALLPAPER_DARK_SCALE_MOBILE] = 1f
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_MOBILE] = 0f
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_MOBILE] = 0f
+            preferences[KEY_HOME_WALLPAPER_DARK_SCALE_TABLET] = 1f
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_X_TABLET] = 0f
+            preferences[KEY_HOME_WALLPAPER_DARK_OFFSET_Y_TABLET] = 0f
+        }
+    }
+
     fun getHomeWallpaperEffectMode(context: Context): Flow<HomeWallpaperEffectMode> = context.settingsDataStore.data
         .map { preferences ->
             HomeWallpaperEffectMode.fromValue(
@@ -3205,9 +3282,50 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             )
         }.distinctUntilChanged()
 
-    suspend fun setHomeWallpaperEffectMode(context: Context, mode: HomeWallpaperEffectMode) {
+    suspend fun setHomeWallpaperEffectMode(
+        context: Context,
+        mode: HomeWallpaperEffectMode,
+        resetCustomSliders: Boolean = false,
+    ) {
         context.settingsDataStore.edit { preferences ->
             preferences[KEY_HOME_WALLPAPER_EFFECT_MODE] = mode.value
+            if (resetCustomSliders) {
+                preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] = UNSET_HOME_WALLPAPER_BLUR_DP
+                preferences[KEY_HOME_WALLPAPER_DIM_PERCENT] = UNSET_HOME_WALLPAPER_DIM_PERCENT
+            }
+        }
+    }
+
+    fun getHomeWallpaperCustomBlurDp(context: Context): Flow<Float> = context.settingsDataStore.data
+        .map { preferences ->
+            sanitizeHomeWallpaperCustomBlurDp(
+                preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] ?: UNSET_HOME_WALLPAPER_BLUR_DP
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setHomeWallpaperCustomBlurDp(context: Context, blurDp: Float) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] = sanitizeHomeWallpaperCustomBlurDp(blurDp)
+        }
+    }
+
+    fun getHomeWallpaperDimPercent(context: Context): Flow<Int> = context.settingsDataStore.data
+        .map { preferences ->
+            sanitizeHomeWallpaperDimPercent(
+                preferences[KEY_HOME_WALLPAPER_DIM_PERCENT] ?: UNSET_HOME_WALLPAPER_DIM_PERCENT
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setHomeWallpaperDimPercent(context: Context, dimPercent: Int) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_HOME_WALLPAPER_DIM_PERCENT] = sanitizeHomeWallpaperDimPercent(dimPercent)
+        }
+    }
+
+    suspend fun resetHomeWallpaperCustomAdjustments(context: Context) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP] = UNSET_HOME_WALLPAPER_BLUR_DP
+            preferences[KEY_HOME_WALLPAPER_DIM_PERCENT] = UNSET_HOME_WALLPAPER_DIM_PERCENT
         }
     }
 
@@ -3299,7 +3417,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     }
 
     fun getVideoCardLongPressActionEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_VIDEO_CARD_LONG_PRESS_ACTION_ENABLED] ?: false }.distinctUntilChanged()
+        .map { preferences -> preferences[KEY_VIDEO_CARD_LONG_PRESS_ACTION_ENABLED] ?: true }.distinctUntilChanged()
 
     fun getVideoCardOpenUpSpace(context: Context): Flow<Boolean> = context.settingsDataStore.data
         .map { preferences -> preferences[KEY_VIDEO_CARD_OPEN_UP_SPACE] ?: true }
@@ -6208,8 +6326,8 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     internal fun mapPlaybackPreferencesSettings(preferences: Preferences): PlaybackPreferencesSettings =
         PlaybackPreferencesSettings(
             miniPlayerMode = MiniPlayerMode.fromValue(preferences[KEY_MINI_PLAYER_MODE] ?: MiniPlayerMode.OFF.value),
-            stopPlaybackOnExit = preferences[KEY_STOP_PLAYBACK_ON_EXIT] ?: false,
-            backgroundPlaybackEnabled = preferences[KEY_BACKGROUND_PLAYBACK_ENABLED] ?: true,
+            stopPlaybackOnExit = preferences[KEY_STOP_PLAYBACK_ON_EXIT] ?: true,
+            backgroundPlaybackEnabled = preferences[KEY_BACKGROUND_PLAYBACK_ENABLED] ?: false,
             audioFocusEnabled = preferences[KEY_AUDIO_FOCUS_ENABLED] ?: true,
             audioModeAutoPipEnabled = preferences[KEY_AUDIO_MODE_AUTO_PIP_ENABLED] ?: false,
             audioNowPlayingBarEnabled = preferences[KEY_AUDIO_NOW_PLAYING_BAR_ENABLED] ?: true,
@@ -6226,7 +6344,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
             autoHighestQualityEnabled = preferences[KEY_AUTO_HIGHEST_QUALITY] ?: false,
             videoCodecPreference = preferences[KEY_VIDEO_CODEC] ?: "hev1",
             videoSecondCodecPreference = preferences[KEY_VIDEO_SECOND_CODEC] ?: "avc1",
-            dataSaverMode = DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.MOBILE_ONLY.value),
+            dataSaverMode = DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.OFF.value),
             defaultAudioQuality = preferences[com.android.purebilibili.core.store.player.defaultAudioQualityPreferenceKey] ?: com.android.purebilibili.core.store.player.DEFAULT_AUDIO_QUALITY_FOLLOW_LAST,
             superIslandMediaShareEnabled = preferences[KEY_SUPER_ISLAND_MEDIA_SHARE_ENABLED] ?: true,
         )
@@ -6269,11 +6387,11 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     /**
      * 离开播放页后停止播放（优先级高于后台播放模式）
-     * - true: 离开播放页立即停止，不进入小窗/画中画/后台播放
-     * - false: 按后台播放模式执行（默认）
+     * - true: 离开播放页立即停止，不进入小窗/画中画/后台播放（默认）
+     * - false: 按后台播放模式执行
      */
     fun getStopPlaybackOnExit(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_STOP_PLAYBACK_ON_EXIT] ?: false }.distinctUntilChanged()
+        .map { preferences -> preferences[KEY_STOP_PLAYBACK_ON_EXIT] ?: true }.distinctUntilChanged()
 
     suspend fun setStopPlaybackOnExit(context: Context, value: Boolean) {
         context.settingsDataStore.edit { preferences ->
@@ -6286,14 +6404,14 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getStopPlaybackOnExitSync(context: Context): Boolean {
         return context.getSharedPreferences("mini_player", Context.MODE_PRIVATE)
-            .getBoolean("stop_playback_on_exit", false)
+            .getBoolean("stop_playback_on_exit", true)
     }
 
     fun getBackgroundPlaybackEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { preferences -> preferences[KEY_BACKGROUND_PLAYBACK_ENABLED] ?: true }.distinctUntilChanged()
+        .map { preferences -> preferences[KEY_BACKGROUND_PLAYBACK_ENABLED] ?: false }.distinctUntilChanged()
 
     fun effectiveBackgroundPlayback(context: Context): Flow<Boolean> = context.settingsDataStore.data
-        .map { it[KEY_STOP_PLAYBACK_ON_EXIT] != true && it[KEY_BACKGROUND_PLAYBACK_ENABLED] != false }
+        .map { (it[KEY_STOP_PLAYBACK_ON_EXIT] ?: true) == false && (it[KEY_BACKGROUND_PLAYBACK_ENABLED] ?: false) }
         .distinctUntilChanged()
 
     suspend fun setBackgroundPlaybackEnabled(context: Context, value: Boolean) {
@@ -6310,7 +6428,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
 
     fun getBackgroundPlaybackEnabledSync(context: Context): Boolean {
         return context.getSharedPreferences("mini_player", Context.MODE_PRIVATE)
-            .getBoolean("background_playback_enabled", true)
+            .getBoolean("background_playback_enabled", false)
     }
 
     fun getSuperIslandMediaShareEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
@@ -6409,7 +6527,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     fun getSleepReminderConfig(context: Context): Flow<com.android.purebilibili.feature.home.SleepReminderConfig> =
         context.settingsDataStore.data.map { preferences ->
             com.android.purebilibili.feature.home.SleepReminderConfig(
-                enabled = preferences[KEY_SLEEP_REMINDER_ENABLED] ?: true,
+                enabled = preferences[KEY_SLEEP_REMINDER_ENABLED] ?: false,
                 bedtimeMinutesOfDay = preferences[KEY_SLEEP_REMINDER_BEDTIME_MINUTES] ?: -1,
                 dismissedNightKey = preferences[KEY_SLEEP_REMINDER_DISMISSED_NIGHT].orEmpty(),
             )
@@ -7103,14 +7221,14 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         }?.let { localizedString(it, defaultDescription) } ?: defaultDescription
 
     companion object {
-            fun fromValue(value: Int): DataSaverMode = entries.find { it.value == value } ?: MOBILE_ONLY
+            fun fromValue(value: Int): DataSaverMode = entries.find { it.value == value } ?: OFF
         }
     }
     
     // --- 省流量模式设置 ---
     fun getDataSaverMode(context: Context): Flow<DataSaverMode> = context.settingsDataStore.data
         .map { preferences -> 
-            DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.MOBILE_ONLY.value)
+            DataSaverMode.fromValue(preferences[KEY_DATA_SAVER_MODE] ?: DataSaverMode.OFF.value)
         }.distinctUntilChanged()
 
     suspend fun setDataSaverMode(context: Context, mode: DataSaverMode) {
@@ -7125,7 +7243,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     //  同步读取省流量模式
     fun getDataSaverModeSync(context: Context): DataSaverMode {
         val value = context.getSharedPreferences("data_saver", Context.MODE_PRIVATE)
-            .getInt("mode", DataSaverMode.MOBILE_ONLY.value)
+            .getInt("mode", DataSaverMode.OFF.value)
         return DataSaverMode.fromValue(value)
     }
     
@@ -7231,6 +7349,33 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         return context.getSharedPreferences("easter_egg", Context.MODE_PRIVATE)
             .getBoolean("enabled", false)  // 默认关闭
     }
+
+    // --- 点赞底部提示横条开关（默认开启，关闭后隐藏“已点赞/已取消点赞”底部横条，保留错误提示）---
+    private val KEY_LIKE_FEEDBACK_BANNER_ENABLED = booleanPreferencesKey("like_feedback_banner_enabled")
+    @Volatile
+    private var likeFeedbackBannerEnabledCache: Boolean? = null
+
+    fun getLikeFeedbackBannerEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
+        .map { preferences ->
+            val enabled = preferences[KEY_LIKE_FEEDBACK_BANNER_ENABLED] ?: true
+            likeFeedbackBannerEnabledCache = enabled
+            enabled
+        }
+        .distinctUntilChanged()
+
+    suspend fun setLikeFeedbackBannerEnabled(context: Context, value: Boolean) {
+        likeFeedbackBannerEnabledCache = value
+        context.settingsDataStore.edit { preferences -> preferences[KEY_LIKE_FEEDBACK_BANNER_ENABLED] = value }
+        context.getSharedPreferences("like_feedback_banner", Context.MODE_PRIVATE)
+            .edit().putBoolean("enabled", value).apply()
+    }
+
+    fun isLikeFeedbackBannerEnabledSync(context: Context): Boolean {
+        likeFeedbackBannerEnabledCache?.let { return it }
+        return context.getSharedPreferences("like_feedback_banner", Context.MODE_PRIVATE)
+            .getBoolean("enabled", true)
+            .also { likeFeedbackBannerEnabledCache = it }
+    }
     
     // ==========  播放器设置 ==========
     
@@ -7255,7 +7400,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         booleanPreferencesKey("tablet_secondary_danmaku_actions_enabled")
     internal val KEY_AUTO_ENTER_FULLSCREEN = booleanPreferencesKey("auto_enter_fullscreen")
     internal val KEY_AUTO_EXIT_FULLSCREEN = booleanPreferencesKey("auto_exit_fullscreen")
-    private val KEY_AUTO_EXIT_FULLSCREEN_MODE = intPreferencesKey("auto_exit_fullscreen_mode")
+    internal val KEY_AUTO_EXIT_FULLSCREEN_MODE = intPreferencesKey("auto_exit_fullscreen_mode")
     internal val KEY_SHOW_FULLSCREEN_LOCK_BUTTON = booleanPreferencesKey("show_fullscreen_lock_button")
     internal val KEY_SHOW_FULLSCREEN_SCREENSHOT_BUTTON = booleanPreferencesKey("show_fullscreen_screenshot_button")
     private val KEY_APP_GESTURE_SCREENSHOT_ENABLED =
@@ -7293,6 +7438,8 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
         booleanPreferencesKey("two_finger_chapter_skip_enabled")
     internal val KEY_PORTRAIT_SWIPE_DOWN_MINIMIZE_ENABLED =
         booleanPreferencesKey("portrait_swipe_down_minimize_enabled")
+    internal val KEY_COLLECTION_SWIPE_SWITCH_ENABLED =
+        booleanPreferencesKey("collection_swipe_switch_enabled")
     internal val KEY_SHOW_CARD_ONLINE_COUNT = booleanPreferencesKey("show_card_online_count")
     internal val KEY_SHOW_ONLINE_COUNT = booleanPreferencesKey("show_online_count")
     internal val KEY_SHOW_VIDEO_DETAIL_COMMENT_COUNT =
@@ -7333,7 +7480,7 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     ): PortraitPlayerCollapseMode {
         return rawMode?.let(PortraitPlayerCollapseMode::fromValue)
             ?: legacySwipeHide?.let(PortraitPlayerCollapseMode::fromLegacySwipeHide)
-            ?: PortraitPlayerCollapseMode.BOTH
+            ?: PortraitPlayerCollapseMode.PORTRAIT_ALWAYS_LANDSCAPE_PAUSED
     }
 
     internal fun resolveSwipeHidePlayerEnabledPreference(
@@ -7944,6 +8091,15 @@ private val KEY_APP_FONT_WEIGHT = intPreferencesKey("app_font_weight")
     suspend fun setPortraitSwipeDownMinimizeEnabled(context: Context, enabled: Boolean) {
         context.settingsDataStore.edit { preferences ->
             preferences[KEY_PORTRAIT_SWIPE_DOWN_MINIMIZE_ENABLED] = enabled
+        }
+    }
+
+    fun getCollectionSwipeSwitchEnabled(context: Context): Flow<Boolean> = context.settingsDataStore.data
+        .map { preferences -> preferences[KEY_COLLECTION_SWIPE_SWITCH_ENABLED] ?: true }.distinctUntilChanged()
+
+    suspend fun setCollectionSwipeSwitchEnabled(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[KEY_COLLECTION_SWIPE_SWITCH_ENABLED] = enabled
         }
     }
 

@@ -517,8 +517,17 @@ internal object SettingsShareRegistry {
             FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_SCALE_TABLET, SettingsShareSection.APPEARANCE),
             FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_OFFSET_X_TABLET, SettingsShareSection.APPEARANCE),
             FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_OFFSET_Y_TABLET, SettingsShareSection.APPEARANCE),
+            StringShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_URI, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_SCALE_MOBILE, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_OFFSET_X_MOBILE, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_OFFSET_Y_MOBILE, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_SCALE_TABLET, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_OFFSET_X_TABLET, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DARK_OFFSET_Y_TABLET, SettingsShareSection.APPEARANCE),
             IntShareablePreferenceDefinition(KEY_HOME_WALLPAPER_EFFECT_MODE, SettingsShareSection.APPEARANCE),
             IntShareablePreferenceDefinition(KEY_HOME_WALLPAPER_EFFECT_SCOPE, SettingsShareSection.APPEARANCE),
+            FloatShareablePreferenceDefinition(KEY_HOME_WALLPAPER_CUSTOM_BLUR_DP, SettingsShareSection.APPEARANCE),
+            IntShareablePreferenceDefinition(KEY_HOME_WALLPAPER_DIM_PERCENT, SettingsShareSection.APPEARANCE),
             BooleanShareablePreferenceDefinition(KEY_HOME_UP_BADGES_VISIBLE, SettingsShareSection.APPEARANCE),
             BooleanShareablePreferenceDefinition(ContentDisplayPreferences.rememberPlayerAdjustmentsKey, SettingsShareSection.PLAYBACK),
             IntShareablePreferenceDefinition(ContentDisplayPreferences.rotationSensitivityKey, SettingsShareSection.PLAYBACK),
@@ -660,6 +669,7 @@ internal object SettingsShareRegistry {
             BooleanShareablePreferenceDefinition(KEY_HAPTIC_FEEDBACK_ENABLED, SettingsShareSection.GESTURE),
             IntShareablePreferenceDefinition(KEY_HAPTIC_SCENES_DISABLED, SettingsShareSection.GESTURE),
             StringShareablePreferenceDefinition(KEY_HAPTIC_TEXTURE, SettingsShareSection.GESTURE),
+            BooleanShareablePreferenceDefinition(KEY_OFFICIAL_VIBRATION_TRACK_ENABLED, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(
                 KEY_GLOBAL_TEXT_TAP_COPY_ENABLED,
                 SettingsShareSection.GESTURE,
@@ -701,6 +711,7 @@ internal object SettingsShareRegistry {
             BooleanShareablePreferenceDefinition(KEY_FULLSCREEN_GESTURE_REVERSE, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_AUTO_ENTER_FULLSCREEN, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_AUTO_EXIT_FULLSCREEN, SettingsShareSection.GESTURE),
+            IntShareablePreferenceDefinition(KEY_AUTO_EXIT_FULLSCREEN_MODE, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_SHOW_FULLSCREEN_LOCK_BUTTON, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_SHOW_FULLSCREEN_SCREENSHOT_BUTTON, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_SHOW_FULLSCREEN_BATTERY_LEVEL, SettingsShareSection.GESTURE),
@@ -718,6 +729,7 @@ internal object SettingsShareRegistry {
             BooleanShareablePreferenceDefinition(KEY_TWO_FINGER_HORIZONTAL_SPEED_ENABLED, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_TWO_FINGER_CHAPTER_SKIP_ENABLED, SettingsShareSection.GESTURE),
             BooleanShareablePreferenceDefinition(KEY_PORTRAIT_SWIPE_DOWN_MINIMIZE_ENABLED, SettingsShareSection.GESTURE),
+            BooleanShareablePreferenceDefinition(KEY_COLLECTION_SWIPE_SWITCH_ENABLED, SettingsShareSection.GESTURE),
 
             BooleanShareablePreferenceDefinition(com.android.purebilibili.core.store.danmaku.DanmakuSettingsStore.KEY_DANMAKU_ENABLED, SettingsShareSection.DANMAKU),
             FloatShareablePreferenceDefinition(com.android.purebilibili.core.store.danmaku.DanmakuSettingsStore.KEY_DANMAKU_OPACITY, SettingsShareSection.DANMAKU),
@@ -1062,8 +1074,8 @@ internal object SettingsShareRegistry {
         }.apply()
         context.getSharedPreferences("mini_player", Context.MODE_PRIVATE).edit().apply {
             imported(KEY_MINI_PLAYER_MODE, MiniPlayerMode.OFF.value)?.let { putInt("mode", it) }
-            imported(KEY_STOP_PLAYBACK_ON_EXIT, false)?.let { putBoolean("stop_playback_on_exit", it) }
-            imported(KEY_BACKGROUND_PLAYBACK_ENABLED, true)?.let { putBoolean("background_playback_enabled", it) }
+            imported(KEY_STOP_PLAYBACK_ON_EXIT, true)?.let { putBoolean("stop_playback_on_exit", it) }
+            imported(KEY_BACKGROUND_PLAYBACK_ENABLED, false)?.let { putBoolean("background_playback_enabled", it) }
             imported(KEY_LOUDNESS_NORMALIZATION_ENABLED, false)?.let { putBoolean(KEY_LOUDNESS_NORMALIZATION_ENABLED.name, it) }
             imported(KEY_SLEEP_TIMER_FADE_OUT_ENABLED, true)?.let { putBoolean(KEY_SLEEP_TIMER_FADE_OUT_ENABLED.name, it) }
             imported(KEY_SLEEP_TIMER_FADE_DURATION_SEC, SLEEP_TIMER_FADE_DURATION_DEFAULT_SEC)?.let {
@@ -1119,7 +1131,7 @@ internal object SettingsShareRegistry {
             imported(KEY_APP_LIST_ITEM_STYLE, resolveAppListItemStylePreference(null).name)?.let { putString("app_list_item_style", it) }
             imported(KEY_SETTINGS_ICON_GLYPHS, SettingsIconGlyphs.fromStorageValue(null).name)?.let { putString(KEY_SETTINGS_ICON_GLYPHS.name, it) }
         }.apply()
-        imported(KEY_DATA_SAVER_MODE, DataSaverMode.MOBILE_ONLY.value)?.let {
+        imported(KEY_DATA_SAVER_MODE, DataSaverMode.OFF.value)?.let {
             context.getSharedPreferences("data_saver", Context.MODE_PRIVATE).edit().putInt("mode", it).apply()
         }
         imported(KEY_HW_DECODE, true)?.let { PlayerSettingsCache.setHwDecodeEnabled(context, it) }

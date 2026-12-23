@@ -461,9 +461,46 @@ private fun AppearanceSettingsContent(
     val homeWallpaperIsStatic = key(resolvedHomeWallpaperUri) {
         com.android.purebilibili.core.ui.wallpaper.rememberIsStaticWallpaper(resolvedHomeWallpaperUri)
     }
-    val previewWallpaper = PreviewWallpaper(resolvedHomeWallpaperUri, homeWallpaperSelection, homeWallpaperIsStatic)
+    val previewIsDarkTheme = com.android.purebilibili.core.ui.isAppInDarkTheme()
+    val activePreviewWallpaperUri = remember(homeWallpaperSelection, splashWallpaperFallbackUri, previewIsDarkTheme) {
+        com.android.purebilibili.feature.home.resolveHomeWallpaperUri(
+            homeWallpaperSelection.activeUri(previewIsDarkTheme),
+            splashWallpaperFallbackUri,
+        )
+    }
+    val activePreviewWallpaperIsStatic = key(activePreviewWallpaperUri) {
+        com.android.purebilibili.core.ui.wallpaper.rememberIsStaticWallpaper(activePreviewWallpaperUri)
+    }
+    val previewWallpaper = PreviewWallpaper(activePreviewWallpaperUri, homeWallpaperSelection, activePreviewWallpaperIsStatic)
     val homeWallpaperEffectMode = homeConfiguration.homeWallpaperEffectMode
     val homeWallpaperEffectScope = homeConfiguration.homeWallpaperEffectScope
+    val wallpaperDataSaverActive by remember(context) {
+        com.android.purebilibili.core.store.DataSaverState.get(context).active
+    }
+    var draftWallpaperBlurDp by remember { mutableStateOf<Float?>(null) }
+    var draftWallpaperDimPercent by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(homeConfiguration.homeWallpaperCustomBlurDp) {
+        if (draftWallpaperBlurDp == homeConfiguration.homeWallpaperCustomBlurDp) {
+            draftWallpaperBlurDp = null
+        }
+    }
+    LaunchedEffect(homeConfiguration.homeWallpaperDimPercent) {
+        if (draftWallpaperDimPercent == homeConfiguration.homeWallpaperDimPercent) {
+            draftWallpaperDimPercent = null
+        }
+    }
+    val previewHomeConfiguration = remember(homeConfiguration, draftWallpaperBlurDp, draftWallpaperDimPercent) {
+        if (draftWallpaperBlurDp == null && draftWallpaperDimPercent == null) {
+            homeConfiguration
+        } else {
+            homeConfiguration.copy(
+                homeWallpaperCustomBlurDp = draftWallpaperBlurDp ?: homeConfiguration.homeWallpaperCustomBlurDp,
+                homeWallpaperDimPercent = draftWallpaperDimPercent ?: homeConfiguration.homeWallpaperDimPercent,
+            )
+        }
+    }
+    val currentDraftWallpaperBlurDp by rememberUpdatedState(draftWallpaperBlurDp)
+    val currentDraftWallpaperDimPercent by rememberUpdatedState(draftWallpaperDimPercent)
     val homeWallpaperEffectOptions = remember {
         listOf(
             AppSegmentOption(HomeWallpaperEffectMode.OFF, context.getString(R.string.appearance_wallpaper_effect_off)),
@@ -615,7 +652,7 @@ private fun AppearanceSettingsContent(
     Column(modifier.fillMaxSize()) {
         if (pinPreview) {
             Spacer(Modifier.height(topInset))
-            HomeCardSettingsPreview(homeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
+            HomeCardSettingsPreview(previewHomeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
         }
     EntranceGroup {
     LazyColumn(
@@ -736,28 +773,6 @@ private fun AppearanceSettingsContent(
                     }
                     AppPreferenceDivider()
 
-                    SettingsItemAnchor("appearance.app_list_item_style") {
-                        SettingsSingleChoicePreference(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.LIST_ITEM_STYLE),
-                            title = context.getString(R.string.appearance_list_item_style_title),
-                            subtitle = context.getString(R.string.appearance_list_item_style_summary),
-                            options = appListItemStyleOptions,
-                            selectedValue = state.appListItemStyle,
-                            optionLeading = { style ->
-                                SettingsOptionPreviewThumb(SettingsOptionPreview.ListItem(mode = when (style) {
-                                    AppListItemStyle.AUTO -> 0
-                                    AppListItemStyle.CUSTOM -> 1
-                                    AppListItemStyle.NATIVE -> 2
-                                }))
-                            },
-                            onSelectionChange = { style ->
-                                viewModel.setAppListItemStyle(style)
-                            }
-                        )
-                    }
-
-                    AppPreferenceDivider()
-
                     SettingsItemAnchor("appearance.app_icon_style") {
                         SettingsSingleChoicePreference(
                             icon = rememberSettingsSemanticIcon(SettingsIconRole.ICON_STYLE),
@@ -807,25 +822,57 @@ private fun AppearanceSettingsContent(
 
                     AppPreferenceDivider()
 
-                    SettingsItemAnchor("appearance.single_choice_presentation") {
-                        SettingsSingleChoicePreference(
-                            icon = rememberSettingsSemanticIcon(SettingsIconRole.CHOICE_MENU_STYLE),
-                            title = context.getString(R.string.appearance_single_choice_title),
-                            subtitle = context.getString(R.string.appearance_single_choice_summary),
-                            options = singleChoicePresentationOptions,
-                            selectedValue = singleChoicePresentation,
-                            optionLeading = { value -> SettingsOptionPreviewThumb(SettingsOptionPreview.Choice(
-                                anchored = value == com.android.purebilibili.core.ui.components.AppSingleChoicePresentation.WINDOW_POPUP,
-                            )) },
-                            onSelectionChange = { presentation ->
-                                scope.launch {
-                                    SettingsManager.setSingleChoicePresentation(
-                                        context = context,
-                                        presentation = presentation,
-                                    )
+                    var showAdvancedControlsStyle by rememberSaveable { mutableStateOf(false) }
+                    AppPreference(
+                        icon = rememberSettingsSemanticIcon(SettingsIconRole.CHOICE_MENU_STYLE),
+                        title = "高级控件样式",
+                        subtitle = if (showAdvancedControlsStyle) "收起列表条目与选项弹窗风格" else "展开列表条目与选项弹窗风格",
+                        showChevron = false,
+                        onClick = { showAdvancedControlsStyle = !showAdvancedControlsStyle },
+                        iconTint = AppContentColors.secondaryText(),
+                    )
+                    if (showAdvancedControlsStyle) {
+                        AppPreferenceDivider()
+                        SettingsItemAnchor("appearance.app_list_item_style") {
+                            SettingsSingleChoicePreference(
+                                icon = rememberSettingsSemanticIcon(SettingsIconRole.LIST_ITEM_STYLE),
+                                title = context.getString(R.string.appearance_list_item_style_title),
+                                subtitle = context.getString(R.string.appearance_list_item_style_summary),
+                                options = appListItemStyleOptions,
+                                selectedValue = state.appListItemStyle,
+                                optionLeading = { style ->
+                                    SettingsOptionPreviewThumb(SettingsOptionPreview.ListItem(mode = when (style) {
+                                        AppListItemStyle.AUTO -> 0
+                                        AppListItemStyle.CUSTOM -> 1
+                                        AppListItemStyle.NATIVE -> 2
+                                    }))
+                                },
+                                onSelectionChange = { style ->
+                                    viewModel.setAppListItemStyle(style)
                                 }
-                            },
-                        )
+                            )
+                        }
+                        AppPreferenceDivider()
+                        SettingsItemAnchor("appearance.single_choice_presentation") {
+                            SettingsSingleChoicePreference(
+                                icon = rememberSettingsSemanticIcon(SettingsIconRole.CHOICE_MENU_STYLE),
+                                title = context.getString(R.string.appearance_single_choice_title),
+                                subtitle = context.getString(R.string.appearance_single_choice_summary),
+                                options = singleChoicePresentationOptions,
+                                selectedValue = singleChoicePresentation,
+                                optionLeading = { value -> SettingsOptionPreviewThumb(SettingsOptionPreview.Choice(
+                                    anchored = value == com.android.purebilibili.core.ui.components.AppSingleChoicePresentation.WINDOW_POPUP,
+                                )) },
+                                onSelectionChange = { presentation ->
+                                    scope.launch {
+                                        SettingsManager.setSingleChoicePresentation(
+                                            context = context,
+                                            presentation = presentation,
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -1483,74 +1530,29 @@ private fun AppearanceSettingsContent(
                             AppPreferenceDivider()
 
                             SettingsItemAnchor("appearance.app_ui_scale_preset") {
-                                val useFineTuning = state.appDpiOverridePercent > 0
+                                val currentScaleOption = resolveUnifiedDisplayScaleOption(
+                                    uiScalePreset = state.appUiScalePreset,
+                                    dpiOverridePercent = state.appDpiOverridePercent,
+                                )
+                                val scaleOptions = remember {
+                                    UnifiedDisplayScaleOption.entries.map { option ->
+                                        AppSegmentOption(option, option.label)
+                                    }
+                                }
                                 SettingsSingleChoicePreference(
                                     icon = rememberSettingsSemanticIcon(SettingsIconRole.DISPLAY_SCALE),
                                     title = context.getString(R.string.appearance_setting_ui_scale_title),
-                                    subtitle = if (useFineTuning) {
-                                        context.getString(R.string.appearance_ui_scale_fine_tuning_active)
-                                    } else {
-                                        context.getString(R.string.appearance_ui_scale_summary)
+                                    subtitle = resolveDisplayMetricsSummary(context, displayMetricsSnapshot),
+                                    options = scaleOptions,
+                                    selectedValue = currentScaleOption,
+                                    optionLeading = { value ->
+                                        SettingsOptionPreviewThumb(SettingsOptionPreview.Density(value.densityMultiplier))
                                     },
-                                    options = resolveAppUiScaleSegmentOptions().map { it.copy(label = context.getString(when (it.value) {
-                                        AppUiScalePreset.COMPACT -> R.string.appearance_ui_scale_compact
-                                        AppUiScalePreset.STANDARD -> R.string.appearance_ui_scale_standard
-                                        AppUiScalePreset.COMFORTABLE -> R.string.appearance_ui_scale_comfortable
-                                        AppUiScalePreset.LARGE -> R.string.appearance_ui_scale_large
-                                    })) },
-                                    selectedValue = state.appUiScalePreset.takeUnless { useFineTuning },
-                                    optionLeading = { value -> SettingsOptionPreviewThumb(SettingsOptionPreview.Density(value.densityMultiplier)) },
-                                    onSelectionChange = { preset ->
-                                        viewModel.setAppUiScalePreset(preset)
-                                    }
+                                    onSelectionChange = { option ->
+                                        viewModel.setAppUiScalePreset(option.uiScalePreset)
+                                        viewModel.setAppDpiOverridePercent(option.dpiOverridePercent)
+                                    },
                                 )
-                            }
-
-                            AppPreferenceDivider()
-
-                                AppSwitchPreference(
-                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.DISPLAY_SCALE),
-                                title = context.getString(R.string.appearance_display_scale_title),
-                                subtitle = resolveDpiOverrideSubtitle(
-                                    context = context,
-                                    systemDensityDpi = displayMetricsSnapshot.systemDensityDpi,
-                                    systemSmallestWidthDp = displayMetricsSnapshot.systemSmallestWidthDp,
-                                    currentOverridePercent = state.appDpiOverridePercent,
-                                ),
-                                checked = state.appDpiOverridePercent > 0,
-                                onCheckedChange = { enabled ->
-                                    viewModel.setAppDpiOverridePercent(
-                                        if (enabled) DEFAULT_APP_DPI_OVERRIDE_PERCENT else 0
-                                    )
-                                },
-                                iconTint = AppContentColors.secondaryText()
-                            )
-
-                            AnimatedVisibility(
-                                visible = state.appDpiOverridePercent > 0,
-                                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
-                            ) {
-                                Column(modifier = Modifier.padding(top = 16.dp)) {
-                                    SettingsSingleChoicePreference(
-                                        icon = rememberSettingsSemanticIcon(SettingsIconRole.DISPLAY_SCALE_LARGE),
-                                        title = context.getString(R.string.appearance_display_scale_title_percent, resolveDisplayedAppDpiPercent(state.appDpiOverridePercent)),
-                                        subtitle = context.getString(R.string.appearance_display_scale_summary),
-                                        options = resolveAppDpiOverrideSegmentOptions(),
-                                        selectedValue = resolveDisplayedAppDpiPercent(state.appDpiOverridePercent),
-                                        onSelectionChange = { percent ->
-                                            viewModel.setAppDpiOverridePercent(percent)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    AppText(
-                                        text = resolveDisplayMetricsSummary(context, displayMetricsSnapshot),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AppContentColors.secondaryText(),
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    )
-                                }
                             }
                             AppPreferenceDivider()
                             SettingsTextCopyPreference()
@@ -2315,13 +2317,15 @@ private fun AppearanceSettingsContent(
                 Box(modifier = Modifier.entrance()) {
                     AppPreferenceGroup {
                         if (!pinPreview) {
-                            HomeCardSettingsPreview(homeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
+                            HomeCardSettingsPreview(previewHomeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
                             AppPreferenceDivider()
                         }
                         var showHomeWallpaperPicker by remember { mutableStateOf(false) }
+                        var showHomeDarkWallpaperPicker by remember { mutableStateOf(false) }
                         var editingWallpaper by remember {
                             mutableStateOf<com.android.purebilibili.core.store.home.HomeWallpaperSelection?>(null)
                         }
+                        var editingWallpaperIsDark by remember { mutableStateOf(false) }
                         var editingWallpaperPreviewUri by remember { mutableStateOf("") }
                         var savingWallpaperTransform by remember { mutableStateOf(false) }
                         var wallpaperTransformError by remember { mutableStateOf<String?>(null) }
@@ -2400,18 +2404,42 @@ private fun AppearanceSettingsContent(
                             AppTextButton(
                                 onClick = {
                                     wallpaperTransformError = null
+                                    editingWallpaperIsDark = false
                                     editingWallpaperPreviewUri = resolvedHomeWallpaperUri
                                     editingWallpaper = homeWallpaperSelection
                                 },
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             ) { AppText(context.getString(R.string.appearance_home_wallpaper_transform)) }
                         }
+                        AppPreferenceDivider(modifier = Modifier.padding(start = 16.dp))
+                        com.android.purebilibili.feature.settings.HomeDarkWallpaperRow(
+                            darkUri = homeWallpaperSelection.darkUri,
+                            previewTransform = if (wallpaperPreviewIsTablet) {
+                                homeWallpaperSelection.darkTabletTransform
+                            } else {
+                                homeWallpaperSelection.darkMobileTransform
+                            },
+                            onPick = { showHomeDarkWallpaperPicker = true },
+                            onAdjust = {
+                                wallpaperTransformError = null
+                                editingWallpaperIsDark = true
+                                editingWallpaperPreviewUri = homeWallpaperSelection.darkUri
+                                editingWallpaper = homeWallpaperSelection
+                            },
+                            onClear = {
+                                scope.launch {
+                                    SettingsManager.clearHomeWallpaperDarkSelection(context)
+                                }
+                            },
+                        )
                         editingWallpaper?.let { draft ->
                             com.android.purebilibili.feature.profile.HomeWallpaperAdjustmentSheet(
                                 uri = editingWallpaperPreviewUri,
-                                initialMobileTransform = draft.mobileTransform,
-                                initialTabletTransform = draft.tabletTransform,
+                                initialMobileTransform = if (editingWallpaperIsDark) draft.darkMobileTransform else draft.mobileTransform,
+                                initialTabletTransform = if (editingWallpaperIsDark) draft.darkTabletTransform else draft.tabletTransform,
                                 effectMode = homeWallpaperEffectMode,
+                                customBlurRadiusDp = previewHomeConfiguration.homeWallpaperCustomBlurDp,
+                                customDimPercent = previewHomeConfiguration.homeWallpaperDimPercent,
                                 saving = savingWallpaperTransform,
                                 saveError = wallpaperTransformError,
                                 onDismiss = { editingWallpaper = null },
@@ -2421,10 +2449,19 @@ private fun AppearanceSettingsContent(
                                         wallpaperTransformError = null
                                         scope.launch {
                                             try {
-                                                SettingsManager.setHomeWallpaperSelection(context, draft.copy(
-                                                    mobileTransform = mobile,
-                                                    tabletTransform = tablet,
-                                                ))
+                                                if (editingWallpaperIsDark) {
+                                                    SettingsManager.setHomeWallpaperDarkSelection(
+                                                        context = context,
+                                                        darkUri = editingWallpaperPreviewUri,
+                                                        mobileTransform = mobile,
+                                                        tabletTransform = tablet,
+                                                    )
+                                                } else {
+                                                    SettingsManager.setHomeWallpaperSelection(context, draft.copy(
+                                                        mobileTransform = mobile,
+                                                        tabletTransform = tablet,
+                                                    ))
+                                                }
                                                 editingWallpaper = null
                                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                                 throw cancelled
@@ -2445,6 +2482,12 @@ private fun AppearanceSettingsContent(
                                 onDismiss = { showHomeWallpaperPicker = false }
                             )
                         }
+                        if (showHomeDarkWallpaperPicker) {
+                            com.android.purebilibili.feature.profile.SplashWallpaperPickerSheet(
+                                target = com.android.purebilibili.feature.profile.WallpaperPickerTarget.HOME_DARK,
+                                onDismiss = { showHomeDarkWallpaperPicker = false }
+                            )
+                        }
 
                         AppPreferenceDivider(modifier = Modifier.padding(start = 16.dp))
                         SettingsItemAnchor("appearance.home_wallpaper_effect_mode") {
@@ -2460,8 +2503,14 @@ private fun AppearanceSettingsContent(
                                 options = homeWallpaperEffectOptions,
                                 selectedValue = homeWallpaperEffectMode,
                                 onSelectionChange = { mode ->
+                                    draftWallpaperBlurDp = null
+                                    draftWallpaperDimPercent = null
                                     scope.launch {
-                                        SettingsManager.setHomeWallpaperEffectMode(context, mode)
+                                        SettingsManager.setHomeWallpaperEffectMode(
+                                            context = context,
+                                            mode = mode,
+                                            resetCustomSliders = true,
+                                        )
                                     }
                                 }
                             )
@@ -2473,6 +2522,54 @@ private fun AppearanceSettingsContent(
                             exit = shrinkVertically() + fadeOut()
                         ) {
                             Column {
+                                AppPreferenceDivider(modifier = Modifier.padding(start = 16.dp))
+                                com.android.purebilibili.feature.settings.WallpaperBlurAndDimControls(
+                                    effectMode = homeWallpaperEffectMode,
+                                    globalWallpaper = homeWallpaperEffectScope.usesRootWallpaper,
+                                    isDarkTheme = com.android.purebilibili.core.ui.isAppInDarkTheme(),
+                                    isDataSaverActive = wallpaperDataSaverActive,
+                                    savedBlurDp = homeConfiguration.homeWallpaperCustomBlurDp,
+                                    savedDimPercent = homeConfiguration.homeWallpaperDimPercent,
+                                    draftBlurDp = draftWallpaperBlurDp,
+                                    draftDimPercent = draftWallpaperDimPercent,
+                                    onBlurPreviewChange = { draftWallpaperBlurDp = it },
+                                    onBlurCommit = {
+                                        val pending = currentDraftWallpaperBlurDp
+                                        if (pending != null) {
+                                            scope.launch {
+                                                try {
+                                                    SettingsManager.setHomeWallpaperCustomBlurDp(context, pending)
+                                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                    throw cancelled
+                                                } catch (_: Exception) {
+                                                    draftWallpaperBlurDp = null
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onDimPreviewChange = { draftWallpaperDimPercent = it },
+                                    onDimCommit = {
+                                        val pending = currentDraftWallpaperDimPercent
+                                        if (pending != null) {
+                                            scope.launch {
+                                                try {
+                                                    SettingsManager.setHomeWallpaperDimPercent(context, pending)
+                                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                    throw cancelled
+                                                } catch (_: Exception) {
+                                                    draftWallpaperDimPercent = null
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onResetToPreset = {
+                                        draftWallpaperBlurDp = null
+                                        draftWallpaperDimPercent = null
+                                        scope.launch {
+                                            SettingsManager.resetHomeWallpaperCustomAdjustments(context)
+                                        }
+                                    },
+                                )
                                 AppPreferenceDivider(modifier = Modifier.padding(start = 16.dp))
                                 SettingsItemAnchor("appearance.home_wallpaper_effect_scope") {
                                     SettingsSingleChoicePreference(
@@ -2505,23 +2602,24 @@ private fun AppearanceSettingsContent(
                             }
                         }
 
-                        // 「卡片背景模糊」位于「动效与反馈」的模糊效果页。
                         AppPreferenceDivider(modifier = Modifier.padding(start = 16.dp))
                         SettingsItemAnchor("appearance.home_card_dynamic_tint_enabled") {
-                            SettingsSingleChoicePreference(
-                                icon = rememberSettingsSemanticIcon(SettingsIconRole.HOME_CARD_DYNAMIC_TINT),
-                                title = settingItemTitle("appearance.home_card_dynamic_tint_enabled"),
-                                subtitle = stringResource(when (homeCardBackgroundMode) {
-                                    HomeCardBackgroundMode.OFF -> R.string.appearance_wallpaper_card_tint_off
-                                    HomeCardBackgroundMode.FOLLOW_IMAGE -> R.string.appearance_wallpaper_card_tint_on
-                                    HomeCardBackgroundMode.FIXED_BLUR -> R.string.appearance_card_background_fixed_summary
-                                }),
-                                options = homeCardBackgroundOptions,
-                                selectedValue = homeCardBackgroundMode,
-                                onSelectionChange = { mode ->
-                                    scope.launch { SettingsManager.setHomeCardBackgroundMode(context, mode) }
-                                },
-                            )
+                            SettingsItemAnchor("appearance.home_card_frosted_glass_enabled") {
+                                SettingsSingleChoicePreference(
+                                    icon = rememberSettingsSemanticIcon(SettingsIconRole.HOME_CARD_DYNAMIC_TINT),
+                                    title = settingItemTitle("appearance.home_card_dynamic_tint_enabled"),
+                                    subtitle = stringResource(when (homeCardBackgroundMode) {
+                                        HomeCardBackgroundMode.OFF -> R.string.appearance_wallpaper_card_tint_off
+                                        HomeCardBackgroundMode.FOLLOW_IMAGE -> R.string.appearance_wallpaper_card_tint_on
+                                        HomeCardBackgroundMode.FIXED_BLUR -> R.string.appearance_card_background_fixed_summary
+                                    }),
+                                    options = homeCardBackgroundOptions,
+                                    selectedValue = homeCardBackgroundMode,
+                                    onSelectionChange = { mode ->
+                                        scope.launch { SettingsManager.setHomeCardBackgroundMode(context, mode) }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -2538,7 +2636,7 @@ private fun AppearanceSettingsContent(
                 Box(modifier = Modifier.entrance()) {
                     AppPreferenceGroup {
                         if (!pinPreview) {
-                            HomeCardSettingsPreview(homeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
+                            HomeCardSettingsPreview(previewHomeConfiguration, showOnlineCount, previewWindow, previewWallpaper) { previewWindow = it }
                             AppPreferenceDivider()
                         }
                         SettingsItemAnchor("appearance.home_hero_carousel_enabled") {

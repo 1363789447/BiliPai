@@ -280,7 +280,7 @@ internal fun BiliPaiNavDisplayHost(
     val settingsContainerSnapshot = settingsContainerSources.sources.toMap()
     val availableSettingsContainerTransitions = remember(
         settingsContainerSnapshot, videoTransitionRealtimeBlurEnabled, navBlurMotionTierProvider,
-        stackSnapshot, cardTiming, heroMotion,
+        stackSnapshot, cardTiming, heroMotion, videoFreeDragReturnEnabled, reduceMotion,
     ) {
         settingsContainerSnapshot.mapValues { (target, source) ->
             SettingsSharedContainerTransition(
@@ -289,6 +289,7 @@ internal fun BiliPaiNavDisplayHost(
                 pageColor = { settingsContainerPageColor.value },
                 realtimeBlurEnabled = videoTransitionRealtimeBlurEnabled,
                 blurMotionTier = navBlurMotionTierProvider,
+                freeDragPreview = videoFreeDragReturnEnabled && !reduceMotion,
                 cardTiming = cardTiming,
                 videoHeroMotionSpec = heroMotion,
                 returning = { target !in latestBackStack },
@@ -354,10 +355,7 @@ internal fun BiliPaiNavDisplayHost(
                     realtimeBlurEnabled = videoTransitionRealtimeBlurEnabled,
                     blurMotionTier = navBlurMotionTierProvider,
                     navigationControlFallback = true,
-                    freeDragPreview = (target is BiliPaiNavKey.VideoDetail ||
-                        target is BiliPaiNavKey.Live ||
-                        target is BiliPaiNavKey.BangumiPlayer) &&
-                        videoFreeDragReturnEnabled && !reduceMotion,
+                    freeDragPreview = videoFreeDragReturnEnabled && !reduceMotion,
                     cardTiming = cardTiming,
                     videoHeroMotionSpec = heroMotion,
                     returning = { target !in latestBackStack },
@@ -1372,13 +1370,20 @@ internal fun BiliPaiNavDisplayHost(
                             val sharedLiveTextureState = remember(key) { NavigationSharedLiveTextureState() }
                             val videoFreeDragRegionState = remember(key) { VideoFreeDragRegionState() }
                             val freeDragDriver = top.yukonga.miuix.kmp.nav.gesture.LocalNavFreeDragDriver.current
-                            val videoFreeDragEligible = (
-                                (key is BiliPaiNavKey.VideoDetail ||
-                                    key is BiliPaiNavKey.Live ||
-                                    key is BiliPaiNavKey.BangumiPlayer) && navigationOwnsSharedContainer
-                                ) &&
-                                videoFreeDragReturnEnabledState.value &&
-                                !reducedMotionState.value
+                            val pageFreeDragPolicy = remember(key) { resolvePageFreeDragPolicy(key) }
+                            val sharedContainerFreeDragEligible =
+                                containerOwnsPresentation &&
+                                    videoFreeDragReturnEnabledState.value &&
+                                    !reducedMotionState.value &&
+                                    pageFreeDragPolicy.enabled
+                            SideEffect {
+                                if (sharedContainerFreeDragEligible && !pageFreeDragPolicy.managedByPage) {
+                                    // 非媒体共享容器页面按路由类型应用默认跟手策略（单向横滑/下拉/禁用等）。
+                                    videoFreeDragRegionState.applyPolicy(pageFreeDragPolicy)
+                                } else if (!sharedContainerFreeDragEligible) {
+                                    videoFreeDragRegionState.clear()
+                                }
+                            }
                             val containerBounds = if (chatSpace != null) {
                                 chatSpace.container(navScope)
                             } else if (settingsTransition != null && sharedContainerEnabled) {
@@ -1413,11 +1418,7 @@ internal fun BiliPaiNavDisplayHost(
                                     morphSprings = settingsTransition.morphSprings,
                                     liveVideoTextureActive = { sharedLiveTextureState.active },
                                     freeDragReturnEnabled = {
-                                        videoFreeDragReturnEnabledState.value && (
-                                            key is BiliPaiNavKey.VideoDetail ||
-                                                key is BiliPaiNavKey.Live ||
-                                                key is BiliPaiNavKey.BangumiPlayer
-                                            )
+                                        videoFreeDragReturnEnabledState.value && !reducedMotionState.value
                                     },
                                     wallpaperBacking = if (replayWallpaperInsideContainer) {
                                         Modifier.sharedGlobalWallpaperBackground(settingsContainerPageColor.value)
@@ -1433,10 +1434,13 @@ internal fun BiliPaiNavDisplayHost(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .videoDetailFreeDragReturnHost(
-                                        enabled = videoFreeDragEligible,
+                                        enabled = sharedContainerFreeDragEligible,
                                         driver = freeDragDriver,
                                         regionState = videoFreeDragRegionState,
-                                        hostOriginYProvider = { navigationSharedSources.hostOrigin.y },
+                                        hostOriginYProvider = {
+                                            if (navigationOwnsSharedContainer) navigationSharedSources.hostOrigin.y
+                                            else settingsContainerSources.hostOrigin.y
+                                        },
                                     ),
                             ) {
                             Box(
@@ -1472,7 +1476,11 @@ internal fun BiliPaiNavDisplayHost(
                                             null
                                         },
                                     LocalVideoFreeDragRegionState provides
-                                        if (videoFreeDragEligible) videoFreeDragRegionState else null,
+                                        if (sharedContainerFreeDragEligible) {
+                                            videoFreeDragRegionState
+                                        } else {
+                                            null
+                                        },
                                     com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed provides
                                         (com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current &&
                                             !containerBackdropPaused),

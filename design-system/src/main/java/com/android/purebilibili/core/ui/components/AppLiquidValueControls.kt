@@ -1,5 +1,7 @@
 package com.android.purebilibili.core.ui.components
 
+import com.android.purebilibili.core.ui.liquidglass.primitives.drawGlassFrontRim
+
 import com.android.purebilibili.core.ui.animation.LiquidIndicatorMotion
 import com.android.purebilibili.core.ui.animation.LiquidIndicatorVelocity
 
@@ -21,7 +23,7 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import com.android.purebilibili.core.ui.liquidglass.primitives.GlassCapsuleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -67,7 +68,7 @@ import top.yukonga.miuix.kmp.blur.*
 import com.android.purebilibili.core.ui.effect.lens
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStrokes
-import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import com.android.purebilibili.core.ui.liquidglass.optical.drawGlassEdgeStroke
 import androidx.compose.ui.res.colorResource
 import com.android.purebilibili.designsystem.R
 import com.android.purebilibili.core.ui.AppHapticScene
@@ -393,7 +394,7 @@ private fun LiquidValueThumb(
         Modifier
             .drawBackdrop(
                 backdrop = track,
-                shape = { CircleShape },
+                shape = { GlassCapsuleShape },
                 effects = {
                     val progress = motion.press.value
                     if (progress > 0.001f) {
@@ -405,7 +406,6 @@ private fun LiquidValueThumb(
                         )
                     }
                 },
-                onDrawFront = { drawEdgeStroke(CircleShape, liquidValueThumbRim, motion.press.value.coerceIn(0f, 1f)) },
                 layerBlock = {
                     val velocity = motion.stretchVelocity
                     scaleX = LiquidIndicatorMotion.scaleX(motion.scaleX.value, velocity)
@@ -415,7 +415,10 @@ private fun LiquidValueThumb(
                     drawRect(thumbColor().copy(alpha = 1f - motion.press.value.coerceIn(0f, 1f)))
                 },
             )
-            .innerShadow(CircleShape) {
+            .drawGlassFrontRim {
+                drawGlassEdgeStroke(GlassCapsuleShape, liquidValueThumbRim, motion.press.value.coerceIn(0f, 1f))
+            }
+            .innerShadow(GlassCapsuleShape) {
                 radius = 4.dp.toPx() * motion.press.value
                 alpha = motion.press.value.coerceIn(0f, 1f)
                 color = Color.Black.copy(alpha = 0.15f)
@@ -428,11 +431,12 @@ private fun LiquidValueThumb(
                 scaleX = LiquidIndicatorMotion.scaleX(motion.scaleX.value, velocity)
                 scaleY = LiquidIndicatorMotion.scaleY(motion.scaleY.value, velocity)
             }
-            .drawBehind { drawRoundRect(thumbColor(), cornerRadius = CornerRadius(size.minDimension / 2f)) }
+            .clip(GlassCapsuleShape)
+            .drawBehind { drawRect(thumbColor()) }
     }
     Box(
         modifier
-            .dropShadow(CircleShape, Shadow(radius = 4.dp, color = Color.Black, alpha = 0.05f))
+            .dropShadow(GlassCapsuleShape, Shadow(radius = 4.dp, color = Color.Black, alpha = 0.05f))
             .then(surfaceModifier)
             .size(thumbSize),
         contentAlignment = Alignment.Center,
@@ -654,7 +658,7 @@ internal fun AppLiquidSwitch(
         .then(switchInteractionModifier), contentAlignment = Alignment.CenterStart) {
         Box(Modifier.align(Alignment.CenterStart).size(geometry.switchTrack)
             .onSizeChanged { trackWidthPx = it.width.toFloat() }
-            .then(trackSource.modifier).clip(CircleShape)
+            .then(trackSource.modifier).clip(GlassCapsuleShape)
             .drawBehind { drawRect(lerp(inactive, active, motion.position.coerceIn(0f, 1f))) })
         Box(Modifier.matchParentSize()) {
             val thumbPosition = Modifier.align(Alignment.CenterStart).graphicsLayer {
@@ -764,7 +768,7 @@ internal fun AppLiquidSlider(
     ) {
         Box(Modifier.fillMaxWidth()
             .padding(horizontal = with(density) { sliderInsetPx(sliderWidthPx).toDp() })
-            .height(trackHeight).then(trackSource.modifier).clip(CircleShape).background(inactive)) {
+            .height(trackHeight).then(trackSource.modifier).clip(GlassCapsuleShape).background(inactive)) {
             Box(Modifier.fillMaxSize().drawBehind {
                 val progress = motion.position.coerceIn(0f, 1f)
                 val left = if (isLtr) 0f else size.width * (1f - progress)

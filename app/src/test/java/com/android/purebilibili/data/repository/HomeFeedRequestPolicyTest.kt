@@ -118,12 +118,71 @@ class HomeFeedRequestPolicyTest {
     }
 
     @Test
+    fun fourThreeCoverStyleAsksServerForFourThreeCovers() {
+        val phone = buildSignedHomePhoneFeedParams(
+            idx = 0,
+            accessToken = "test-token",
+            platform = TokenManager.ACCESS_TOKEN_PLATFORM_TV,
+            columns = 1,
+            timestampSec = 123L,
+            wideMobileCovers = false,
+        )
+        assertEquals("2", phone["column"])
+
+        val widePhone = buildSignedHomePhoneFeedParams(
+            idx = 0,
+            accessToken = "test-token",
+            platform = TokenManager.ACCESS_TOKEN_PLATFORM_TV,
+            columns = 1,
+            timestampSec = 123L,
+        )
+        assertEquals("1", widePhone["column"])
+
+        val hd = buildSignedHomeHdCredentialFeedParams(
+            pageIndex = 0,
+            accessToken = "test-token",
+            columns = 1,
+            timestampSec = 123L,
+        )
+        assertEquals("android_hd", hd["mobi_app"])
+        assertEquals("pad", hd["device"])
+        assertEquals("2001100", hd["build"])
+    }
+
+    @Test
     fun unavailableMobileCredentialProducesWebOnlyResultAndNotice() {
         val web = listOf(VideoItem(bvid = "web"))
         val page = mergeHomeFeedResults(Result.success(web), Result.failure(IllegalStateException("missing credential"))).getOrThrow()
         assertEquals(web, page.videos)
         assertEquals(setOf(HomeFeedSource.WEB), page.sources)
         assertNotNull(page.notice)
+    }
+
+    @Test
+    fun missingTokenNoticeDependsOnStoredCredentialPlatform() {
+        assertNull(resolveHomeFeedMissingTokenNotice(false, null, TokenManager.ACCESS_TOKEN_PLATFORM_TV))
+        assertNull(resolveHomeFeedMissingTokenNotice(true, "hd-token", TokenManager.ACCESS_TOKEN_PLATFORM_ANDROID_HD))
+
+        val hdMissing = resolveHomeFeedMissingTokenNotice(true, "android-token", TokenManager.ACCESS_TOKEN_PLATFORM_ANDROID)
+        assertNotNull(hdMissing)
+        assertTrue(hdMissing.contains("hd token") && !hdMissing.contains("手机token"))
+
+        for ((token, platform) in listOf(
+            "tv-token" to TokenManager.ACCESS_TOKEN_PLATFORM_TV,
+            null to TokenManager.ACCESS_TOKEN_PLATFORM_ANDROID_HD,
+            " " to TokenManager.ACCESS_TOKEN_PLATFORM_ANDROID_HD,
+            "unknown-token" to "unknown",
+        )) {
+            val notice = resolveHomeFeedMissingTokenNotice(true, token, platform)
+            assertNotNull(notice)
+            assertTrue(notice.contains("手机token") && notice.contains("hd token"))
+        }
+    }
+
+    @Test
+    fun mergedNoticesKeepFallbackAndHdTokenHintsOnce() {
+        assertEquals("a；b", mergeHomeFeedNotices("a", null, "b", "a"))
+        assertNull(mergeHomeFeedNotices(null, " "))
     }
 
     @Test

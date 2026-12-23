@@ -1,5 +1,6 @@
 package com.android.purebilibili.core.ui.liquidglass.primitives
 
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -9,11 +10,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -27,6 +29,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.purebilibili.core.ui.AppLiquidGlassScene
+import com.android.purebilibili.core.ui.components.APP_ELASTIC_ACTIVE_Z_INDEX
+import com.android.purebilibili.core.ui.components.LocalAppElasticElevationScope
+import com.android.purebilibili.core.ui.components.appElasticDeferredZIndex
 import com.android.purebilibili.core.ui.liquidglass.backdrop.BackdropGraphSource
 import com.android.purebilibili.core.ui.liquidglass.backdrop.GlassNestingRole
 import com.android.purebilibili.core.ui.liquidglass.physics.LiquidBodyState
@@ -59,15 +64,34 @@ fun GlassAction(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val decision = currentLiquidGlassDecision(scene = scene)
+    val contour = remember(shape) { shape.withGlassCorners() }
     val density = LocalDensity.current
     val bodyState = rememberLiquidBodyState(
         motionEnabled = decision.motionEnabled && enabled,
         maxExpansionPx = with(density) { maxExpansion.toPx() },
     )
     val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val elevationScope = LocalAppElasticElevationScope.current
+    val isElevated = bodyState.isElevated
+    DisposableEffect(elevationScope, isElevated) {
+        if (isElevated) {
+            elevationScope?.enter()
+        }
+        onDispose {
+            if (isElevated) {
+                elevationScope?.exit()
+            }
+        }
+    }
+    DisposableEffect(bodyState) {
+        onDispose { bodyState.clearElevation() }
+    }
 
     Box(
         modifier = modifier
+            .appElasticDeferredZIndex {
+                if (bodyState.isElevated) APP_ELASTIC_ACTIVE_Z_INDEX else 0f
+            }
             .defaultMinSize(minWidth = minTouchTarget, minHeight = minTouchTarget)
             .glassActionPointerObserver(enabled = enabled && decision.motionEnabled, bodyState = bodyState)
             .clickable(
@@ -82,11 +106,11 @@ fun GlassAction(
         GlassSurface(
             modifier = visibleSurfaceModifier
                 .graphicsLayer(block = bodyState.layerBlock)
-                .glassTouchHighlight(bodyState = bodyState, enabled = decision.motionEnabled && enabled)
+                .glassTouchHighlight(shape = contour, bodyState = bodyState, enabled = decision.motionEnabled && enabled)
                 .alpha(if (enabled) 1f else 0.48f),
             backdrop = backdrop,
             backdropSource = backdropSource,
-            shape = shape,
+            shape = contour,
             containerColor = containerColor,
             blurRadius = blurRadius,
             nestingRole = GlassNestingRole.ACTIVE_LENS,
@@ -121,32 +145,35 @@ private fun Modifier.glassActionPointerObserver(
 }
 
 private fun Modifier.glassTouchHighlight(
+    shape: Shape,
     bodyState: LiquidBodyState,
     enabled: Boolean,
 ): Modifier = if (!enabled) {
     this
 } else {
-    drawWithContent {
-        drawContent()
-        val p = bodyState.pressProgress
-        if (p > 0.005f && size != Size.Zero) {
-            val center = bodyState.pointerPosition
-            val radius = maxOf(size.width, size.height) * 0.85f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.22f * p.coerceIn(0f, 1f)),
-                        Color.Transparent,
+    drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        onDrawWithContent {
+            drawContent()
+            val p = bodyState.pressProgress
+            if (p > 0.005f && size != Size.Zero) {
+                val center = bodyState.pointerPosition
+                val radius = maxOf(size.width, size.height) * 0.85f
+                drawOutline(
+                    outline = outline,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.22f * p.coerceIn(0f, 1f)),
+                            Color.Transparent,
+                        ),
+                        center = Offset(
+                            center.x.coerceIn(0f, size.width),
+                            center.y.coerceIn(0f, size.height),
+                        ),
+                        radius = radius.coerceAtLeast(1f),
                     ),
-                    center = Offset(
-                        center.x.coerceIn(0f, size.width),
-                        center.y.coerceIn(0f, size.height),
-                    ),
-                    radius = radius.coerceAtLeast(1f),
-                ),
-                radius = radius,
-                center = center,
-            )
+                )
+            }
         }
     }
 }

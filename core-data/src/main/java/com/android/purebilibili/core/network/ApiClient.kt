@@ -596,6 +596,10 @@ interface BilibiliApi {
         @retrofit2.http.Tag accountSession: AccountCookieSession? = null
     ): MobileFeedResponse
 
+    // 官方 App 详情接口，响应带 cover43（4:3 封面素材）。
+    @GET("https://app.bilibili.com/x/v2/view")
+    suspend fun getAppVideoDetail(@QueryMap params: Map<String, String>): AppVideoDetailResponse
+
     @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("https://app.bilibili.com/x/feed/dislike")
     suspend fun submitMobileFeedDislike(
@@ -3980,17 +3984,25 @@ object NetworkModule {
                 }
 
                 val request = builder.build()
-                com.android.purebilibili.core.network.CoreDataLog.d(
-                    "ApiClient",
-                    " Sending request to ${original.url}, Referer: ${request.header("Referer") ?: "OMITTED"}, hasSess=${!TokenManager.sessDataCache.isNullOrEmpty()}, hasCsrf=${!TokenManager.csrfCache.isNullOrEmpty()}"
-                )
+                val shouldLogRoutineHttp = shouldLogRoutineApiRequest(request.url.host, request.url.encodedPath)
+                val requestStartNs = if (shouldLogRoutineHttp) System.nanoTime() else 0L
 
                 try {
                     val response = chain.proceed(request)
-                    com.android.purebilibili.core.network.CoreDataLog.d(
-                        "ApiClient",
-                        " Network protocol: ${response.protocol} ${request.url.host}${request.url.encodedPath}"
-                    )
+                    if (shouldLogRoutineHttp) {
+                        val elapsedMs = (System.nanoTime() - requestStartNs) / 1_000_000L
+                        val authLabel = if (useBilibiliHeaders) {
+                            val hasSess = !TokenManager.sessDataCache.isNullOrEmpty()
+                            val hasCsrf = !TokenManager.csrfCache.isNullOrEmpty()
+                            "biliAuth=sess:$hasSess/csrf:$hasCsrf"
+                        } else {
+                            "biliAuth=omitted"
+                        }
+                        com.android.purebilibili.core.network.CoreDataLog.d(
+                            "ApiClient",
+                            "${request.method} ${request.url.host}${request.url.encodedPath} -> ${response.code} (${response.protocol}, ${elapsedMs}ms, $authLabel)"
+                        )
+                    }
                     if (response.code >= 500 || response.code == 429 || response.code == 412) {
                         CoreDataLog.reportApiError(
                             endpoint = "${request.method} ${request.url.encodedPath}",
@@ -4243,4 +4255,17 @@ object NetworkModule {
             .addConverterFactory(json.asStreamingConverterFactory("application/json".toMediaType())).build()
             .create(AudioApi::class.java)
     }
+}
+
+internal fun shouldLogRoutineApiRequest(host: String, encodedPath: String): Boolean {
+    val lowerHost = host.lowercase()
+    if (lowerHost == "avatars.githubusercontent.com") return false
+    if (lowerHost.endsWith(".hdslb.com") &&
+        (encodedPath.startsWith("/bfs/archive/") ||
+            encodedPath.startsWith("/bfs/face/") ||
+            encodedPath.startsWith("/bfs/album/"))
+    ) {
+        return false
+    }
+    return true
 }

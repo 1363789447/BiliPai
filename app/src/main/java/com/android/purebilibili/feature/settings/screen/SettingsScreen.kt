@@ -967,7 +967,6 @@ fun SettingsScreen(
         }
     }
 
-
 }
 
 internal fun shouldMarkCacheClearAnimationComplete(clearSucceeded: Boolean): Boolean = clearSucceeded
@@ -1256,6 +1255,9 @@ private fun MobileSettingsNavLayout(
             onBack = onBack,
             backContentDescription = backLabel,
             bottomContentPadding = bottomInset,
+            actions = {
+                if (destination == SettingsNavDestination.Home) SettingsAssistantAction()
+            },
             glassSearchHeader = if (pinGlassSearch) {
                 { backdrop -> SettingsHomeSearchEntry(onClick = onSearchOpen, contentBackdrop = backdrop) }
             } else null,

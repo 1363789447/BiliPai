@@ -229,6 +229,8 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
 
     private fun releaseTransitionVisualCaches() {
         com.android.purebilibili.core.ui.transition.VideoCardTransitionSnapshotRegistry.releaseAll()
+        com.android.purebilibili.core.ui.transition.NavigationBlurBlendRegistry.releaseAll()
+        com.android.purebilibili.feature.settings.SettingsSharedContainerSnapshotRegistry.releaseAll()
         com.android.purebilibili.core.util.CardPositionManager.clearNativeVideoCardLayers()
     }
 
@@ -244,6 +246,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
     private fun releaseBackgroundPageImages(): Boolean {
         if (!canReleaseBackgroundVisuals()) return false
         releasePageImageReferences()
+        com.android.purebilibili.core.ui.blur.ChromeBackdropRegistry.releaseAll()
         imageMemoryBudget?.background()
         com.android.purebilibili.core.plugin.feed.PublicContentImageLoader.background()
         return true
@@ -464,6 +467,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
                     _imageLoader?.memoryCache?.clear()
                     com.android.purebilibili.core.plugin.feed.PublicContentImageLoader.clearMemoryCache()
                     if (canReleaseBackgroundVisuals()) {
+                        com.android.purebilibili.feature.video.screen.releaseBackgroundReturnCards()
                         com.android.purebilibili.feature.video.danmaku.DanmakuSessionFactory.trimCachesForBackground(
                             releaseParsedData = true,
                         )
@@ -569,6 +573,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         when (task.id) {
             "plugin_manager_context_init" -> PluginManager.initialize(this)
             "network_module_init" -> {
+                com.android.purebilibili.feature.comment.dualengine.DualEngineRuntime.install(this)
                 NetworkModule.init(
                     this,
                     com.android.purebilibili.core.network.CoreNetworkConfig(
@@ -680,7 +685,8 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         PluginManager.register(com.android.purebilibili.feature.plugin.SubscriptionFeedPlugin())
         com.android.purebilibili.core.input.gamepad.GamepadControlEngine.initialize(this)
         PluginManager.register(com.android.purebilibili.feature.plugin.GamepadControlPlugin())
-        Logger.d(PureApplicationRuntimeConfig.TAG, " Plugin system initialized with 13 built-in plugins")
+        PluginManager.register(com.android.purebilibili.feature.settings.SettingsAssistantPlugin)
+        Logger.d(PureApplicationRuntimeConfig.TAG, "Plugin system initialized")
 
         AppScope.ioScope.launch {
             com.android.purebilibili.core.plugin.bpx.BpxInstaller.ensureLoaded(this@PureApplication)
@@ -818,7 +824,12 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         ) {
             releaseTransitionVisualCaches()
         }
-        if (plan.clearImageMemoryCache) releaseBackgroundPageImages()
+        if (plan.clearImageMemoryCache) {
+            releaseBackgroundPageImages()
+            if (canReleaseBackgroundVisuals()) {
+                com.android.purebilibili.feature.video.screen.releaseBackgroundReturnCards()
+            }
+        }
         if (plan.imageCacheTrimLevel != null) {
             _imageLoader?.memoryCache?.apply {
                 if (plan.clearImageMemoryCache) clear() else trimToSize(size / 2)
@@ -893,7 +904,6 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         com.android.purebilibili.data.repository.DynamicRepository.clearDetailSeeds()
         com.android.purebilibili.data.repository.SponsorBlockRepository.clearCache()
         com.android.purebilibili.feature.plugin.LocalSponsorDetector.clearCache()
-        com.android.purebilibili.feature.plugin.SponsorFeedBadgeStore.clearCache()
         com.android.purebilibili.feature.home.components.cards.trimVideoCardOnlineCountStoreForBackground()
         com.android.purebilibili.feature.audio.screen.trimMusicArtworkPaletteCacheForBackground()
         com.android.purebilibili.core.plugin.js.ExternalMediaLaunchStore.trimToSize(4)
@@ -915,6 +925,7 @@ class PureApplication : Application(), SingletonImageLoader.Factory, ComponentCa
         )
         releaseTransitionVisualCaches()
         releaseBackgroundPageImages()
+        com.android.purebilibili.feature.video.screen.releaseBackgroundReturnCards()
         _imageLoader?.memoryCache?.clear()
         com.android.purebilibili.core.plugin.feed.PublicContentImageLoader.clearMemoryCache()
         if (canReleaseBackgroundVisuals()) {

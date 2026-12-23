@@ -8,7 +8,7 @@
 
 [简体中文](README.md) · [English](README_EN.md)
 
-<img src="https://img.shields.io/badge/Source-0.14.5--personal.1%20%28687%29-007AFF?style=flat-square" alt="Source 0.14.5-personal.1 (687)" />
+<img src="https://img.shields.io/badge/Source-0.15.1--personal.1%20%28694%29-007AFF?style=flat-square" alt="Source 0.15.1-personal.1 (694)" />
 <img src="https://img.shields.io/badge/Android-8.0%2B-34C759?style=flat-square" alt="Android 8.0+" />
 <img src="https://img.shields.io/badge/License-GPLv3-FF3B30?style=flat-square" alt="GPLv3" />
 
@@ -74,15 +74,20 @@
 内置插件覆盖空降助手、去广告、Anime4K、弹幕增强、夜间护眼、推荐与投屏等；扩展方式包括：
 
 - JSON / `.bp` 规则：通过 URL 导入，用于内容过滤与弹幕处理等。
-- `.bpx.js` / `.bpx.json` 外部扩展（BPX v2）：运行于独立进程 QuickJS 隔离沙盒，支持详情伴侣、快捷菜单、播放器章节/字幕/弹幕轨道、首页透镜、评论净化与输入、内容管线与光学主题等挂载槽。
+- `.bpx.js` / `.bpx.json` 外部扩展（BPX v2）：运行于独立进程 QuickJS 隔离沙盒（无登录 Cookie、精确域名白名单、连续异常自动熔断），支持详情伴侣、快捷菜单、播放器章节/字幕/弹幕轨道、首页透镜、评论净化与输入、内容管线与光学主题等挂载槽；新增声明式面板（`form`、`list`、`imageCard` 与多级页面）、`channel.feed`、`search.source` 与 `player.control` 等 P1 能力，以及执行记录/日志双视图调试面板；支持签名订阅源、本地文件、本地 `.zip` 表情包与粘贴源码/预览链接导入。
 - `.bilipai.js` 插件：在 QuickJS 沙盒中扩展内容源，支持直播源、影视目录与网页抓取。
 - `.bpskin` 皮肤包：导入背景、颜色与部分动效资源，不执行代码。
 
-**默认在线插件市场已经移除。** 插件中心现在只包含随应用安装的内置示例扩展和用户自行添加的 `registry.json` 订阅源；本分支不会自动访问或接收上游插件市场的更新。导入第三方扩展前请审查源码与权限声明。仓库内参考：[外部扩展开发指南](docs/PLUGIN_DEVELOPMENT.md)、[示例扩展食谱](plugins/bpx-cookbook/)、[独立社区源模板](plugins/community-registry/README.md) 与 [传统 JS 插件示例](examples/plugins/README.md)。
+**默认在线插件市场已经移除。** 插件中心现在只包含随应用安装的内置示例扩展和用户自行添加的 `registry.json` 订阅源；本分支不会自动访问或接收上游插件市场的更新。订阅源内容会在本地缓存，离线或重启后仍可查看（所有来源都走 TOFU 公钥钉扎与签名校验）。导入第三方扩展前请审查源码与权限声明。仓库内参考：[外部扩展开发指南](docs-site/reference/spec.md)、[示例扩展食谱](plugins/bpx-cookbook/)、[独立社区源模板](plugins/community-registry/README.md) 与 [传统 JS 插件脚手架](plugins/tools/create-plugin.js)。
 
 ## 最近更新
 
-本分支首个个人维护版 `0.14.5-personal.1`（687）基于上游 0.14.5（686）修改，只做了脱钩、更名与构建流程，不改动核心功能。具体改动见 [FORK_NOTES.md](FORK_NOTES.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+本分支已同步上游 `0.15.1`（693），个人版版本为 `0.15.1-personal.1`（694），保留全部脱钩与更名改动。
+
+- 上游 0.14.6：BPX v2 P1/P2 插件能力与订阅源缓存；弹幕密度、简介/相关推荐阅读位置与评论布局切换；搜索框清除按钮对齐；年度报告邀请改为底部轻量浮条。
+- 上游 0.14.7–0.15.1：内置 AI 设置助手与离线设置速查、双引擎评论过滤与按需下载、跟随官方振动轨、全局自由拖拽返回、液态玻璃轮廓与材质统一、直播区域关键词屏蔽、深色壁纸与模糊/压暗调节、播放静音控制、4:3 封面按 aid 取 cover43、弹幕窗口对象释放等。
+
+完整记录见 [CHANGELOG.md](CHANGELOG.md)，脱钩改动与维护说明见 [FORK_NOTES.md](FORK_NOTES.md)。
 
 ## 构建
 
@@ -136,6 +141,6 @@ Miuix 依赖从 GitHub Packages 获取，需在本机 `~/.gradle/gradle.properti
 
 <div align="center">
 
-<sub>源码版本 0.14.5-personal.1（687） · BiliPai 个人版 · 基于 [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · 维护者 [1363789447](https://github.com/1363789447)</sub>
+<sub>源码版本 0.15.1-personal.1（694） · BiliPai 个人版 · 基于 [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) · 维护者 [1363789447](https://github.com/1363789447)</sub>
 
 </div>

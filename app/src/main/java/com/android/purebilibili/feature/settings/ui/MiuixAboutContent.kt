@@ -166,7 +166,8 @@ internal fun miuixAmbientGradientBackground(
     val gradientVisible by remember { derivedStateOf { latestScrollProgress.value() < 1f } }
     val motionEnabled = LocalComponentMotionEnabled.current && !LocalSystemReduceMotion.current
     val pageActive = rememberVisualWorkActive() && LocalNavEntryContentVisible.current
-    val animating = motionAllowed && motionEnabled && pageActive && inViewport && gradientVisible
+    val containerSettled = com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed.current
+    val animating = motionAllowed && motionEnabled && pageActive && inViewport && gradientVisible && containerSettled
     LaunchedEffect(animating) {
         if (!animating) return@LaunchedEffect
         val initialPhase = phase.floatValue
@@ -488,11 +489,23 @@ private fun AboutContributorsScrollIndicator(
 @Composable
 internal fun AboutCommunitySection(
     onDisclaimerClick: () -> Unit,
+    onTwitterClick: (() -> Unit)? = null,
+    onDonateClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         AppPreferenceSectionTitle(stringResource(R.string.w16b_about_comm_rel))
         SettingsCardGroup {
+            AppPreference(
+            if (onDonateClick != null) {
+                val copy = settingsDestinationCopy(SettingsSearchTarget.DONATE)
+                AppPreference(
+                    icon = rememberSettingsSemanticIcon(SettingsIconRole.DONATE),
+                    title = copy.title,
+                    subtitle = copy.summary,
+                    onClick = onDonateClick,
+                )
+            }
             AppPreference(
                 icon = rememberSettingsSemanticIcon(SettingsIconRole.DISCLAIMER),
                 title = stringResource(R.string.w16b_about_terms),

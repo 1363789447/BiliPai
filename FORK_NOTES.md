@@ -3,8 +3,19 @@
 本仓库是 [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) 的独立个人维护分支，维护者为 [1363789447](https://github.com/1363789447)。上游作者及贡献者保留了原作品的版权与署名；本分支的修改同样按 **GNU GPLv3** 发布，许可证见 [LICENSE](LICENSE)。
 
 - 分支起点：上游 `main` 的 `e99326dd15bbffca47899d513a8682747a76859e`（0.14.5 / 686，2026-12-19）
-- 当前个人版版本：`0.14.5-personal.1`（687）
-- 本地验证与发布均以本仓库为准；不再从上游拉取更新。
+- 当前个人版版本：`0.15.1-personal.1`（694），已同步上游 `2f6f85de9002241717951d2e9a894ff775eac366`（0.15.1 / 693，2026-12-23）
+- 本地验证与发布均以本仓库为准；不会自动跟随上游更新，需要手动同步。
+
+## 同步记录
+
+| 个人版版本 | 上游基线 | 说明 |
+| --- | --- | --- |
+| `0.14.5-personal.1`（687） | `e99326d`（0.14.5 / 686） | 首个个人维护版：脱钩、更名、独立包名、独立构建流程 |
+| `0.15.1-personal.1`（694） | `2f6f85d`（0.15.1 / 693） | 手动合并上游 0.14.6–0.15.1 的 51 个提交，保留全部脱钩改动 |
+
+同步上游的方法：`git fetch upstream main && git merge upstream/main`，解决冲突后按需递增 `versionCode` 与 `versionName`，并检查没有把上游插件市场地址、官方公钥指纹或 Telegram 入口带回来。
+
+合并上游时容易冲突的文件：`CHANGELOG.md`、`README.md`、`README_EN.md`、`app/build.gradle.kts`（版本号）、`BpxRegistryManager.kt`（上游会重新加回官方源默认值与公钥指纹）、`BpxInstallAuditSheet.kt`（信任标签文案）、`MiuixAboutContent.kt`（关于页的 Telegram/Twitter 入口）。
 
 ## 做了什么
 
@@ -21,6 +32,7 @@
 4. **移除上游在线插件市场**
    - 删除了写死的 `jay3-yy.github.io/BiliPai-Plugins/registry.json`、官方公钥指纹与「官方源」特例。
    - 插件中心默认没有任何在线订阅源；仅保留随包内置示例扩展和用户自行添加的 `registry.json` 订阅源（仍执行 TOFU 公钥钉扎与签名校验）。
+   - 上游 0.14.6 新增的订阅源缓存与状态流已保留；默认订阅源列表仍为空，缓存只针对用户自己添加的订阅源。
 5. **移除 Telegram 与上游发布入口**
    - 设置页、使用须知/引导页、搜索入口中的 Telegram 频道/交流群已删除；发布声明与更新来源只指向本仓库。
    - 免责声明、用户协议、关于页和引导页中的仓库地址都改为 `https://github.com/1363789447/BiliPai`。

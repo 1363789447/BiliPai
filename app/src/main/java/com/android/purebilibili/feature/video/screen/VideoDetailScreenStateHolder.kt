@@ -758,7 +758,7 @@ internal fun VideoDetailScreenStateHolder(
         }
     }
     val playbackActions = remember(viewModel, engagementViewModel, context, presentationState) {
-        createVideoDetailPlaybackActions(viewModel, engagementViewModel, context)
+        createVideoDetailPlaybackActions(viewModel, engagementViewModel, presentationState, context)
     }
     val engagementActions = remember(engagementViewModel, viewModel) {
         VideoDetailEngagementActions(
@@ -875,9 +875,31 @@ internal fun VideoDetailScreenStateHolder(
         cid = playbackTargetCid,
         pageActive = isVisible && !keepLoadedContentForBackPreview && !isPipMode && !isPortraitFullscreen,
     )
-    val commentListState = rememberSaveable(currentBvid, saver = LazyListState.Saver) {
-        LazyListState()
-    }
+    // 📐 大屏与分离式折叠姿态使用分栏；紧凑高度强制回退单栏。
+    val windowSizeClass = com.android.purebilibili.core.util.LocalWindowSizeClass.current
+    val appWindowAdaptiveInfo =
+        com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current
+    val displayContext = appWindowAdaptiveInfo.displayContext
+    val effectiveLayoutWidthDp = windowSizeClass.widthDp.value.takeIf { it > 0f }
+        ?: configuration.screenWidthDp.toFloat()
+    val effectiveLayoutHeightDp = windowSizeClass.heightDp.value.takeIf { it > 0f }
+        ?: configuration.screenHeightDp.toFloat()
+    val appOrientationPolicy = com.android.purebilibili.core.util.LocalAppOrientationPolicy.current
+    val effectiveHorizontalAdaptation =
+        com.android.purebilibili.core.util.resolveEffectiveHorizontalAdaptationEnabled(
+            horizontalAdaptationEnabled = horizontalAdaptationEnabled.value,
+            appOrientationPolicy = appOrientationPolicy,
+        )
+    val useTabletLayout = appWindowAdaptiveInfo.shouldAvoidHinge || (
+        effectiveHorizontalAdaptation && shouldUseLargeScreenVideoLayout(
+            windowWidthDp = effectiveLayoutWidthDp,
+            windowHeightDp = effectiveLayoutHeightDp,
+            horizontalAdaptationEnabled = true,
+            isFoldableCoverWindow = displayContext.isFoldableCoverWindow,
+        )
+    )
+
+    val commentListState = rememberDetailCommentListState(currentBvid, useTabletLayout)
     // 横屏评论面板必须用独立列表状态：与竖屏共用时，转全屏途中横屏列表被销毁
     // 会让共享 state 的滚动互斥锁卡死，回竖屏后评论区划不动。
     val landscapeCommentListState = rememberSaveable(currentBvid, saver = LazyListState.Saver) {
@@ -1293,11 +1315,6 @@ internal fun VideoDetailScreenStateHolder(
 
     val interactiveChoicePanelHandle = viewModel.interactiveChoicePanel.collectAsStateWithLifecycle()
 
-    // 📐 大屏与分离式折叠姿态使用分栏；紧凑高度强制回退单栏。
-    val windowSizeClass = com.android.purebilibili.core.util.LocalWindowSizeClass.current
-    val appWindowAdaptiveInfo =
-        com.android.purebilibili.core.util.LocalAppWindowAdaptiveInfo.current
-    val displayContext = appWindowAdaptiveInfo.displayContext
     val immersiveVideoPageStatusBar by remember(context) {
         com.android.purebilibili.core.store.SettingsManager.getHideVideoPageStatusBar(context)
     }.collectAsStateWithLifecycle(
@@ -1308,25 +1325,6 @@ internal fun VideoDetailScreenStateHolder(
     val landscapeBackShowsCommentsState = remember(context) {
         com.android.purebilibili.core.store.SettingsManager.getLandscapeBackShowsComments(context)
     }.collectAsStateWithLifecycle(initialValue = false, lifecycle = lifecycleOwner.lifecycle)
-    val effectiveLayoutWidthDp = windowSizeClass.widthDp.value.takeIf { it > 0f }
-        ?: configuration.screenWidthDp.toFloat()
-    val effectiveLayoutHeightDp = windowSizeClass.heightDp.value.takeIf { it > 0f }
-        ?: configuration.screenHeightDp.toFloat()
-    val appOrientationPolicy = com.android.purebilibili.core.util.LocalAppOrientationPolicy.current
-    val effectiveHorizontalAdaptation =
-        com.android.purebilibili.core.util.resolveEffectiveHorizontalAdaptationEnabled(
-            horizontalAdaptationEnabled = horizontalAdaptationEnabled.value,
-            appOrientationPolicy = appOrientationPolicy,
-        )
-    val useTabletLayout = appWindowAdaptiveInfo.shouldAvoidHinge || (
-        effectiveHorizontalAdaptation && shouldUseLargeScreenVideoLayout(
-            windowWidthDp = effectiveLayoutWidthDp,
-            windowHeightDp = effectiveLayoutHeightDp,
-            horizontalAdaptationEnabled = true,
-            isFoldableCoverWindow = displayContext.isFoldableCoverWindow,
-        )
-    )
-
     val activity = remember { context.findActivity() }
     val isActivityInMultiWindowMode = activity?.let {
         isActivityInMultiWindowOrFloatingMode(
@@ -2091,9 +2089,11 @@ internal fun VideoDetailScreenStateHolder(
         isFullscreenMode = isFullscreenMode,
         pendingFullscreenPositionRestoreMs = pendingFullscreenPositionRestoreMs,
     )
+    val detailKeepScreenOnEnabled = isVisible && isScreenActive && !isPortraitFullscreen
     VideoDetailKeepScreenOnEffect(
         window = window,
         player = playerState.player,
+        enabled = detailKeepScreenOnEnabled,
     )
     val playbackFlags = rememberDetailPlaybackFlags(playerState.player)
     val isVideoPlaying = playbackFlags.playing
@@ -2370,16 +2370,19 @@ internal fun VideoDetailScreenStateHolder(
         !isActivityInMultiWindowMode
     val continuousPlayerPhaseState = rememberSaveable(currentBvid) {
         mutableStateOf(
-            if (isFullscreenMode) {
-                ContinuousPlayerTransitionPhase.Fullscreen
-            } else {
-                ContinuousPlayerTransitionPhase.Inline
-            }
+            resolveSettledContinuousPlayerPhase(
+                isFullscreenMode = isFullscreenMode,
+                isLandscape = isLandscape,
+            )
         )
     }
     val continuousPlayerPhase by continuousPlayerPhaseState
     val continuousPlayerProgress = remember(currentBvid) {
-        Animatable(if (isFullscreenMode) 1f else 0f)
+        val settled = resolveSettledContinuousPlayerPhase(
+            isFullscreenMode = isFullscreenMode,
+            isLandscape = isLandscape,
+        )
+        Animatable(if (settled == ContinuousPlayerTransitionPhase.Fullscreen) 1f else 0f)
     }
     val isContinuousPlayerMorphing = continuousFullscreenTransitionEnabled &&
         continuousPlayerPhase == ContinuousPlayerTransitionPhase.Collapsing
@@ -3048,6 +3051,7 @@ internal fun VideoDetailScreenStateHolder(
             transitionEnabled = detailChildTransitionEnabled,
             transitionChromeAlphaProvider = videoCardDetailChromeAlphaProvider,
             danmakuHostActive = !hasCommittedRelatedVideoNavigation,
+            keepScreenOnEnabled = detailKeepScreenOnEnabled,
             suppressTransientOverlaysForTransition = suppressOverlayControlsForReturn,
             showPlaybackErrorNotice = detailContentState != null,
             onToggleFullscreen = { toggleFullscreen() },
@@ -3887,8 +3891,11 @@ internal fun VideoDetailScreenStateHolder(
         }
     }
     VideoDetailPipPermissionDialog(playerHandlesAndQueue.showPipPermissionDialog)
+    val relatedReadingPosition = remember(currentBvid) { RelatedReadingPosition() }
     VideoDetailRelatedCardLayoutProvider(homeSettingsState = detailSettingsState.homeSettingsHandle) {
     androidx.compose.runtime.CompositionLocalProvider(
+        LocalIntroReadingPosition provides rememberIntroReadingPosition(currentBvid),
+        LocalRelatedReadingPosition provides relatedReadingPosition,
         LocalPlaybackResumeFeedback provides playbackEventState,
         com.android.purebilibili.core.ui.blur.LocalChromeBackdropRecordingAllowed provides
             detailBackdropRecordingAllowed,
@@ -4081,7 +4088,7 @@ private fun VideoDetailDisposeCleanupEffect(
                         layoutParams.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                         deferredWindow.attributes = layoutParams
                     }
-                    deferredWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    deferredWindow?.let(AppWindowKeepScreenOnCoordinator::clearIfIdle)
                     restoreStatusBar()
                 }
                 if (deferredShouldHandleAsNavExit && miniPlayerManager?.isActive != true) {
@@ -4235,6 +4242,7 @@ private fun VideoDetailInternalBvidSyncEffect(
     isPortraitFullscreen: Boolean,
     isVisible: Boolean,
 ) {
+    var lastSyncedTarget by remember { mutableStateOf<Pair<String, Long>?>(null) }
     LaunchedEffect(uiState, currentBvid, currentBvidCid, isPortraitFullscreen, bvid, isVisible) {
         if (!isVisible) return@LaunchedEffect
         val success = uiState as? VideoPlaybackUiState.Success ?: return@LaunchedEffect
@@ -4250,6 +4258,18 @@ private fun VideoDetailInternalBvidSyncEffect(
                 (managerCid > 0L && currentBvidCid != managerCid))
         ) {
             presentationState.switchVideo(managerBvid, managerCid)
+            return@LaunchedEffect
+        }
+        if (
+            shouldAdoptLoadedCidInsteadOfReloading(
+                currentBvid = currentBvid,
+                currentBvidCid = currentBvidCid,
+                loadedBvid = success.info.bvid,
+                loadedCid = success.info.cid,
+                availablePageCids = success.info.pages.mapNotNull { it.cid.takeIf { cid -> cid > 0L } },
+            )
+        ) {
+            presentationState.switchVideo(success.info.bvid, success.info.cid)
             return@LaunchedEffect
         }
         if (
@@ -4269,8 +4289,14 @@ private fun VideoDetailInternalBvidSyncEffect(
                 loadedCid = success.info.cid,
             )
         ) {
+            lastSyncedTarget = null
             return@LaunchedEffect
         }
+        val syncTarget = currentBvid to currentBvidCid
+        if (lastSyncedTarget == syncTarget) {
+            return@LaunchedEffect
+        }
+        lastSyncedTarget = syncTarget
         viewModel.loadVideo(
             bvid = currentBvid,
             cid = currentBvidCid.takeIf { it > 0L } ?: 0L,
@@ -4697,17 +4723,18 @@ private fun VideoDetailContinuousFullscreenEffects(
             continuousPlayerPhase = ContinuousPlayerTransitionPhase.AwaitingPortrait
             return@LaunchedEffect
         }
-        // 关闭 continuous morph 时同步到真实全屏层，避免折叠/展开后继承旧方向相位。
+        // 关闭 continuous morph 时同步到真实横屏全屏相位；竖屏同窗全屏保持 Inline/0f，
+        // 避免退出竖屏全屏时误触发横屏收起动画并截断内联视口高度。
         if (!continuousFullscreenTransitionEnabled) {
-            val target = if (isFullscreenMode) 1f else 0f
+            val settledPhase = resolveSettledContinuousPlayerPhase(
+                isFullscreenMode = isFullscreenMode,
+                isLandscape = isLandscape,
+            )
+            val target = if (settledPhase == ContinuousPlayerTransitionPhase.Fullscreen) 1f else 0f
             if (kotlin.math.abs(continuousPlayerProgress.value - target) > 0.001f) {
                 continuousPlayerProgress.snapTo(target)
             }
-            continuousPlayerPhase = if (isFullscreenMode) {
-                ContinuousPlayerTransitionPhase.Fullscreen
-            } else {
-                ContinuousPlayerTransitionPhase.Inline
-            }
+            continuousPlayerPhase = settledPhase
             return@LaunchedEffect
         }
         when {
@@ -5366,6 +5393,7 @@ private fun VideoDetailPipPermissionDialog(showPipPermissionDialog: MutableState
 private fun createVideoDetailPlaybackActions(
     viewModel: VideoPlaybackViewModel,
     engagementViewModel: VideoEngagementViewModel,
+    presentationState: VideoDetailPresentationState,
     context: Context,
 ): VideoDetailPlaybackActions = VideoDetailPlaybackActions(
     resolveNextWatch = viewModel::resolveNextWatchSuggestion,
@@ -5379,7 +5407,14 @@ private fun createVideoDetailPlaybackActions(
     probeCdnCandidates = viewModel::probeCurrentCdnCandidates,
     setAudioMode = viewModel::setAudioMode,
     setSleepTimer = viewModel::setSleepTimer,
-    switchPage = { pageIndex -> viewModel.switchPage(pageIndex) },
+    switchPage = { pageIndex ->
+        val successInfo = (viewModel.uiState.value as? VideoPlaybackUiState.Success)?.info
+        val targetPageCid = successInfo?.pages?.getOrNull(pageIndex)?.cid ?: 0L
+        if (successInfo != null && targetPageCid > 0L) {
+            presentationState.switchVideo(successInfo.bvid, targetPageCid)
+        }
+        viewModel.switchPage(pageIndex)
+    },
     jumpToLastPlayedPart = viewModel::jumpToLastPlayedPart,
     dismissPartResumeNotice = viewModel::dismissPartResumeNotice,
     openDownloadDialog = viewModel::openDownloadDialog,

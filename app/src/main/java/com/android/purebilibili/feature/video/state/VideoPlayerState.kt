@@ -308,12 +308,13 @@ private class FirstQuarterAwareLoadControl(
 
 /** 新播放器按当前网络、设备内存档位和缓冲偏好创建；复用中的播放器保持现有配置。 */
 internal fun createVideoLoadControl(context: Context): LoadControl {
-    val isLowRamDevice = (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
-        ?.isLowRamDevice == true
+    val isLowEndDevice = com.android.purebilibili.core.ui.adaptive.resolveLowEndDeviceBaseline(context)
+    val resilient = SettingsManager.getResilientVideoBufferSync(context) ||
+        com.android.purebilibili.core.util.NetworkQualityGuard.isSlowNetwork()
     val policy = resolvePlayerBufferPolicy(
         isOnWifi = DataSaverState.get(context).isOnWifi,
-        resilient = SettingsManager.getResilientVideoBufferSync(context),
-        isLowRamDevice = isLowRamDevice,
+        resilient = resilient,
+        isLowRamDevice = isLowEndDevice,
     )
     return createVideoLoadControl(policy)
 }
@@ -1413,9 +1414,14 @@ fun rememberVideoPlayerState(
         )
     val isInAudioMode by viewModel.isInAudioMode.collectAsStateWithLifecycle()
     val sleepAfterCurrent by viewModel.sleepAfterCurrent.collectAsStateWithLifecycle()
-    LaunchedEffect(player, playbackCompletionBehavior, isInAudioMode, sleepAfterCurrent) {
-        // 听视频使用自己的队列模式处理播完，不能让全局单曲循环提前截获结束事件。
-        player.repeatMode = resolvePlaybackCompletionRepeatMode(playbackCompletionBehavior, isInAudioMode || sleepAfterCurrent)
+    val interactiveChoicePanel by viewModel.interactiveChoicePanel.collectAsStateWithLifecycle()
+    val hasPendingInteractiveChoices = interactiveChoicePanel.choices.isNotEmpty()
+    LaunchedEffect(player, playbackCompletionBehavior, isInAudioMode, sleepAfterCurrent, hasPendingInteractiveChoices) {
+        // 听视频与互动视频分支需由结束事件接管，不能让全局单曲循环提前截获结束事件。
+        player.repeatMode = resolvePlaybackCompletionRepeatMode(
+            playbackCompletionBehavior,
+            isInAudioMode || sleepAfterCurrent || hasPendingInteractiveChoices
+        )
     }
 
     val scope = rememberCoroutineScope()
@@ -1562,6 +1568,11 @@ fun rememberVideoPlayerState(
                         holder.recordDiagnosticEvent("lifecyclePause -> pausePlayback")
                         com.android.purebilibili.core.util.Logger.d("VideoPlayerState", " ON_PAUSE: 暂停播放")
                     } else {
+                        // 系统自由小窗贴边收起等路径不会触发 onUserLeaveHint()；
+                        // 趁仍在 Activity.onPause/onStop 窗口期内及时刷新前台服务绑定。
+                        if (pauseDecision.shouldRefreshForegroundBinding) {
+                            miniPlayerManager.refreshMediaSessionBinding()
+                        }
                         holder.recordDiagnosticEvent(
                             "lifecyclePause -> keepPlayback mini=$isMiniMode pip=$isPip bg=$isBackgroundAudio"
                         )
@@ -1953,9 +1964,9 @@ fun rememberVideoPlayerState(
         // 3️⃣ 无论 UI 是否从缓存恢复，都让 ViewModel 校正当前 player 会话。
         // 从视频详情进入 UP 主页后再点同一视频时，复用的 player 可能已被非活跃会话暂停/静音。
         // loadVideo 内部会保留已恢复的 Success UI，只恢复健康 player，失效时才重新 prepare。
-        Logger.w(
+        Logger.d(
             "VideoReturnTrace",
-            "player state reconciles load: $bvid/$cid, cachedUiRestored=$restored"
+            "进入视频页校正播放器：bvid=$bvid, cid=$cid, 已恢复缓存界面=$restored"
         )
         com.android.purebilibili.core.util.Logger.d("VideoPlayerState", "SUB_DBG call loadVideo: request=$bvid/$cid")
         viewModel.loadVideo(

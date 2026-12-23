@@ -1,6 +1,9 @@
 // 文件路径: feature/home/components/BottomBar.kt
 package com.android.purebilibili.feature.home.components
 
+import com.android.purebilibili.core.ui.liquidglass.primitives.withGlassCorners
+import com.android.purebilibili.core.ui.liquidglass.primitives.drawGlassFrontRim
+
 import com.android.purebilibili.core.ui.animation.rememberLiquidIndicatorWobble
 import com.android.purebilibili.core.ui.animation.liquidWobbleScaleX
 import com.android.purebilibili.core.ui.animation.liquidWobbleScaleY
@@ -229,11 +232,12 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop as miuixDrawBackdrop
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStroke
-import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import com.android.purebilibili.core.ui.liquidglass.optical.drawGlassEdgeStroke
 import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Search
+import com.android.purebilibili.core.ui.toCachedImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults as MiuixNavigationBarDefaults
 private val iosIndicatorSpecular = EdgeStroke(
     width = AppSpacingTokens.Micro / 2,
@@ -1198,7 +1202,10 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
     // Keep optical callbacks stable when navigation or unrelated rim animation
     // recomposes chrome. Each callback is keyed only by the inputs it draws.
     val qualityTierState = com.android.purebilibili.core.ui.liquidglass.policy.LocalGlassQualityTier.current
-    val backdropShape = remember(shape) { { shape } }
+    val shellShape = remember(shape, renderGlassEffects) {
+        if (renderGlassEffects) shape.withGlassCorners() else shape
+    }
+    val backdropShape = remember(shellShape) { { shellShape } }
     val backdropEffects = remember(
         materialBlur, renderGlassEffects, blurEnabled, blurRadius, drawShellLens, inheritShellOptics,
         effectiveShellLensIntensity, materialSpec.vibrancy, materialSpec.blurRadiusDp,
@@ -1271,7 +1278,7 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
     ) {
         val block: DrawScope.() -> Unit = {
             if (renderGlassEffects && baseHighlight != null) {
-                drawEdgeStroke(
+                drawGlassEdgeStroke(
                     backdropShape(),
                     baseHighlight.value,
                     0.75f * materialSpec.highlightWidthScale * effectiveShellLensIntensity,
@@ -1322,7 +1329,7 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
             if (hasHazeBlur) {
                 Modifier.unifiedBlur(
                     hazeState = hazeState,
-                    shape = shape,
+                    shape = shellShape,
                     surfaceType = BlurSurfaceType.BOTTOM_BAR,
                     motionTier = motionTier,
                     isScrolling = false,
@@ -1337,7 +1344,7 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
             if (hasBackdrop) {
                 this
                     .dropShadow(
-                        shape = shape,
+                        shape = shellShape,
                         shadow = ComposeShadow(
                             radius = AppSpacingTokens.Small + AppSpacingTokens.Micro,
                             color = OpticalContrastPalette.Shadow,
@@ -1349,14 +1356,14 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
                         backdrop = samplingBackdrop,
                         shape = backdropShape,
                         effects = backdropEffects,
-                        onDrawFront = drawBackdropRim,
                         layerBlock = backdropLayer,
                         onDrawSurface = backdropSurface
                     )
+                    .drawGlassFrontRim(drawBackdropRim)
                     .run {
                         val innerRimGlow = materialSpec.innerRimGlow
                         if (renderGlassEffects && innerRimGlow != null) {
-                            miuixInnerShadow(shape = shape) {
+                            miuixInnerShadow(shape = shellShape) {
                                 MiuixInnerShadow(
                                     radius = innerRimGlow.radiusDp.dp,
                                     color = if (isDarkTheme) {
@@ -1374,7 +1381,7 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
             } else if (hasHazeBlur) {
                 this
                     .dropShadow(
-                        shape = shape,
+                        shape = shellShape,
                         shadow = ComposeShadow(
                             radius = AppSpacingTokens.Small + AppSpacingTokens.Micro,
                             color = OpticalContrastPalette.Shadow,
@@ -1382,21 +1389,21 @@ internal fun Modifier.biliPaiMiuixFloatingDockSurface(
                                 materialSpec.shadowAlphaScale
                         )
                     )
-                    .background(containerColor.copy(alpha = 0.65f), shape)
+                    .background(containerColor.copy(alpha = 0.65f), shellShape)
             } else {
                 this
                     .dropShadow(
-                        shape = shape,
+                        shape = shellShape,
                         shadow = ComposeShadow(
                             radius = AppSpacingTokens.Small + AppSpacingTokens.Micro,
                             color = OpticalContrastPalette.Shadow,
                             alpha = if (isDarkTheme) 0.2f else 0.12f
                         )
                     )
-                    .background(containerColor.copy(alpha = 1f), shape)
+                    .background(containerColor.copy(alpha = 1f), shellShape)
             }
         }
-        .clip(shape)
+        .clip(shellShape)
 }
 
 internal fun resolveAndroidNativeIndicatorSpec(
@@ -3705,7 +3712,7 @@ private fun MiuixBottomBar(
             if (dockedInlineSearch) {
                 val searchIcon = com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull("Search")
                     ?: if (sharedBarIconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                        MiuixIcons.Search
+                        MiuixIcons.Symbol.Search.toCachedImageVector()
                     } else {
                         Icons.Outlined.Search
                     }
@@ -4737,7 +4744,7 @@ private fun BiliPaiFloatingBottomBarChrome(
                             if (hasInlineSearch && onInlineSearchClick != null) {
                                 val inlineSearchIcon = com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull("Search")
                                     ?: if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                                        MiuixIcons.Search
+                                        MiuixIcons.Symbol.Search.toCachedImageVector()
                                     } else {
                                         Icons.Outlined.Search
                                     }
@@ -5362,7 +5369,7 @@ internal fun BoxScope.BiliPaiMiuixBottomBarIndicatorLayer(
                 if (indicatorBackdrop != null) {
                     floatingDockIndicatorOptics(
                         backdrop = indicatorBackdrop,
-                        shape = shellShape,
+                        shape = shellShape.withGlassCorners(glassEnabled),
                         thickness = if (swapMotionAxes) indicatorWidth else indicatorHeight,
                         shellExtent = if (swapMotionAxes) {
                             (opticalShellExtentDp ?: (indicatorWidth.value * 64f / 56f)).dp
@@ -5944,7 +5951,7 @@ internal fun BiliPaiBottomBarSearchVisualContent(
             val phosphorSearch = com.android.purebilibili.core.ui.rememberAppPhosphorIconOrNull("Search")
             AppIcon(
                 imageVector = phosphorSearch ?: if (iconStyle == SharedFloatingBottomBarIconStyle.MIUIX) {
-                    MiuixIcons.Search
+                    MiuixIcons.Symbol.Search.toCachedImageVector()
                 } else {
                     Icons.Outlined.Search
                 },

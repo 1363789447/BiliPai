@@ -617,6 +617,13 @@ fun OfflineVideoPlayerScreen(
         isAudioOnly = task.isAudioOnly
     )
     val isOfflineInPipMode by rememberOfflinePipMode(activity)
+    val keepOfflinePlaybackAwake = !task.isAudioOnly &&
+        playbackFailure == null &&
+        com.android.purebilibili.feature.video.screen.rememberVideoPlaybackKeepAwake(player)
+    com.android.purebilibili.feature.video.screen.WindowKeepScreenOnEffect(
+        window = activity?.window,
+        keepAwake = keepOfflinePlaybackAwake,
+    )
     com.android.purebilibili.feature.video.player.PlayerBackgroundPlaybackLifecycleEffect(
         player, "offline:$currentTaskId", isOfflineInPipMode,
     ) {
@@ -1297,15 +1304,23 @@ fun OfflineVideoPlayerScreen(
                 .fillMaxSize()
                 .basicPlayerKeyboardShortcuts(
                     player = player.takeUnless { isScreenLocked },
+                    isInPipMode = isOfflineInPipMode,
                     onToggleFullscreen = { toggleFullscreen() },
                     onToggleDanmaku = { danmakuEnabled = !danmakuEnabled },
                 )
                 .background(Color.Black)
                 // 🎛️ 拖拽手势：亮度/音量/进度
-                .pointerInput(player, playbackFailure, isFullscreen, isScreenLocked, playerInteractionSettings) {
+                .pointerInput(
+                    player,
+                    playbackFailure,
+                    isFullscreen,
+                    isScreenLocked,
+                    isOfflineInPipMode,
+                    playerInteractionSettings,
+                ) {
                     isGestureVisible = false
                     gestureMode = VideoGestureMode.None
-                    if (playbackFailure != null || isScreenLocked) return@pointerInput
+                    if (playbackFailure != null || isScreenLocked || isOfflineInPipMode) return@pointerInput
                     var dragStartX = 0f
                     var lastAppliedBrightness = -1f
                     var lastAppliedVolumeStep = -1
@@ -1318,7 +1333,7 @@ fun OfflineVideoPlayerScreen(
                                 containerHeightPx = size.height.toFloat(),
                                 isFullscreen = isFullscreen,
                                 controlsVisible = showControls,
-                                requestedBottomControlsExclusionPx = 0f,
+                                requestedBottomControlsExclusionPx = if (showControls) 96.dp.toPx() else 0f,
                                 inlineTopExclusionPx = INLINE_PLAYER_TOP_GESTURE_EXCLUSION_DP.dp.toPx(),
                                 inlineBottomExclusionPx = INLINE_PLAYER_BOTTOM_GESTURE_EXCLUSION_DP.dp.toPx(),
                                 fullscreenEdgeExclusionPx = FULLSCREEN_PLAYER_EDGE_GESTURE_EXCLUSION_DP.dp.toPx(),
@@ -1517,6 +1532,7 @@ fun OfflineVideoPlayerScreen(
                                             thresholdPx = fullscreenSwipeThresholdPx,
                                         )
                                     }
+                                    VideoGestureMode.SwipeSwitchEpisode,
                                     VideoGestureMode.None -> Unit
                                 }
                             }
@@ -1524,10 +1540,10 @@ fun OfflineVideoPlayerScreen(
                     )
                 }
                 .pointerInput(
-                    player, playbackFailure, isScreenLocked, longPressSpeed, speedLockEnabled, speedLockSensitivity,
+                    player, playbackFailure, isScreenLocked, isOfflineInPipMode, longPressSpeed, speedLockEnabled, speedLockSensitivity,
                     longPressSlideMode, gestureHaptic,
                 ) {
-                    if (playbackFailure != null || isScreenLocked) return@pointerInput
+                    if (playbackFailure != null || isScreenLocked || isOfflineInPipMode) return@pointerInput
                     val lockZonePx = speedLockSensitivity.lockZoneHeightDp.dp.toPx()
                     val minDragPx = speedLockSensitivity.minDragDistanceDp.dp.toPx()
                     var startX = 0f
@@ -1535,6 +1551,7 @@ fun OfflineVideoPlayerScreen(
                     var accumulatedDragX = 0f
                     var accumulatedDragY = 0f
                     var startedAt = 0L
+                    var lockedAtGestureStart = false
                     try {
                         detectDragGesturesAfterLongPress(
                             onDragStart = { offset ->
@@ -1546,6 +1563,7 @@ fun OfflineVideoPlayerScreen(
                                 accumulatedDragX = 0f
                                 accumulatedDragY = 0f
                                 startedAt = SystemClock.elapsedRealtime()
+                                lockedAtGestureStart = longPressSpeedLocked
                                 if (!longPressSpeedLocked) {
                                     originalPlaybackParameters = player.playbackParameters
                                     effectiveLongPressSpeed = longPressSpeed
@@ -1583,6 +1601,7 @@ fun OfflineVideoPlayerScreen(
                                     if (shouldUnlockLockedLongPressSpeedFromRightDownDrag(
                                             longPressSpeedLocked = longPressSpeedLocked,
                                             isLongPressing = isLongPressing,
+                                            lockedAtGestureStart = lockedAtGestureStart,
                                             startX = startX,
                                             startY = startY,
                                             currentY = change.position.y,
@@ -1629,11 +1648,12 @@ fun OfflineVideoPlayerScreen(
                     player,
                     playbackFailure,
                     isScreenLocked,
+                    isOfflineInPipMode,
                     playerInteractionSettings.doubleTapSeekEnabled,
                     playerInteractionSettings.seekForwardSeconds,
                     playerInteractionSettings.seekBackwardSeconds,
                 ) {
-                    if (playbackFailure != null) return@pointerInput
+                    if (playbackFailure != null || isOfflineInPipMode) return@pointerInput
                     detectPlayerTapGestures(
                         doubleTapSlopPx = android.view.ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat(),
                         detectDoubleTap = !isScreenLocked,
@@ -1682,19 +1702,21 @@ fun OfflineVideoPlayerScreen(
                     )
                 }
                 .pointerInput(
-                    player, isFullscreen, isScreenLocked, playbackFailure, canOpenEpisodeSheet,
+                    player, isFullscreen, isScreenLocked, isOfflineInPipMode, playbackFailure, canOpenEpisodeSheet,
                     playerInteractionSettings.fullscreenSwipeUpMoreEnabled,
                 ) {
-                    if (!isFullscreen || isScreenLocked || playbackFailure != null || !canOpenEpisodeSheet ||
+                    if (!isFullscreen || isScreenLocked || isOfflineInPipMode || playbackFailure != null || !canOpenEpisodeSheet ||
                         !playerInteractionSettings.fullscreenSwipeUpMoreEnabled
                     ) return@pointerInput
                     val halfWidthPx = 160.dp.toPx()
                     val zoneHeightPx = FULLSCREEN_PLAYER_BOTTOM_GESTURE_EXCLUSION_DP.dp.toPx()
+                    val systemBottomEdgeExclusionPx = 24.dp.toPx()
                     val triggerDistancePx = 20.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (showControls || showEpisodeSheet ||
                             down.position.y < size.height - zoneHeightPx ||
+                            down.position.y >= size.height - systemBottomEdgeExclusionPx ||
                             abs(down.position.x - size.width / 2f) > halfWidthPx
                         ) return@awaitEachGesture
                         while (true) {
@@ -1774,7 +1796,7 @@ fun OfflineVideoPlayerScreen(
                                 this.player = player
                                 useController = false
                                 this.resizeMode = resizeMode
-                                keepScreenOn = true
+                                keepScreenOn = keepOfflinePlaybackAwake
                                 visibility = if (sharedSurfaceVisible) android.view.View.VISIBLE else android.view.View.INVISIBLE
                                 playerView = this
                             }
@@ -1782,7 +1804,7 @@ fun OfflineVideoPlayerScreen(
                         update = { view ->
                             view.player = player
                             view.resizeMode = resizeMode
-                            view.keepScreenOn = playbackFailure == null && isPlaying
+                            view.keepScreenOn = keepOfflinePlaybackAwake
                             view.visibility = if (sharedSurfaceVisible) android.view.View.VISIBLE else android.view.View.INVISIBLE
                         },
                         onRelease = { view ->
