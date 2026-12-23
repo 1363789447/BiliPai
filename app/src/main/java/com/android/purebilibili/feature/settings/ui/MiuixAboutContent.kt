@@ -496,7 +496,6 @@ internal fun AboutCommunitySection(
     Column(modifier = modifier) {
         AppPreferenceSectionTitle(stringResource(R.string.w16b_about_comm_rel))
         SettingsCardGroup {
-            AppPreference(
             if (onDonateClick != null) {
                 val copy = settingsDestinationCopy(SettingsSearchTarget.DONATE)
                 AppPreference(
